@@ -15,4 +15,7 @@ os.makedirs(os.path.join(root, 'src/sprites'), exist_ok=True)
 open(os.path.join(root, 'src/index.html'), 'w', encoding='utf-8').write(d['html'])
 for n, v in d['spr'].items():
     open(os.path.join(root, 'src/sprites', n + '.webp'), 'wb').write(base64.b64decode(v))
+for n, v in d.get('files', {}).items():
+    fp = os.path.join(root, 'src/assets', n); os.makedirs(os.path.dirname(fp), exist_ok=True)
+    open(fp, 'wb').write(base64.b64decode(v))
 print('src/ に戻しました')
