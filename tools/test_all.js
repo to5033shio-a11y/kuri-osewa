@@ -31,7 +31,7 @@ const base=()=>({v:1,born:T0-3*864e5,last:T0,h:50,m:50,c:50,e:70,t:30,sl:20,sat:
  r=await step('drink','beer',3000);ok('お世話','おさけ（ビール）',d(r,'t')>0,'ほろよい '+r.s0.t.toFixed(0)+'→'+r.s1.t.toFixed(0));
  r=await step('water');ok('お世話','おみず',d(r,'t')<0,'ほろよい '+r.s0.t.toFixed(0)+'→'+r.s1.t.toFixed(0));
  r=await step('relax',null,7000);ok('お世話','のんびり',d(r,'m')>0,'ごきげん+'+d(r,'m'));
- r=await step('play',null,4000);ok('お世話','あそぶ',d(r,'m')>0&&d(r,'e')<0,'ごきげん+'+d(r,'m')+' げんき'+d(r,'e'));
+ r=await step('play',null,4000);ok('お世話','あそぶ',(d(r,'m')>0||Math.round(r.s0.m)>=99)&&d(r,'e')<0,'ごきげん '+r.s0.m.toFixed(0)+'→'+r.s1.m.toFixed(0)+' げんき'+d(r,'e'));
  r=await step('walk',null,8000);ok('お世話','おさんぽ',d(r,'e')<0&&/おさんぽ/.test(JSON.stringify(r.s1.log)),'げんき'+d(r,'e')+' 「'+(r.s1.log.map(x=>x.s).find(x=>/おさんぽ/.test(x))||'')+'」');
  r=await step('talk',null,3000);ok('お世話','はなしかける',r.bub.trim().length>0,'ふきだし「'+r.bub.trim()+'」');
  r=await step('pet',null,2500);ok('お世話','なでる',d(r,'m')>0||Math.round(r.s0.m)>=99,'ごきげん '+r.s0.m.toFixed(0)+'→'+r.s1.m.toFixed(0)+(Math.round(r.s0.m)>=99?'（もう満タン）':''));
