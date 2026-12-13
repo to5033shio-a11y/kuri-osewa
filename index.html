@@ -50,7 +50,9 @@ async function open_(raw){
   const d=JSON.parse(new TextDecoder().decode(pt));
   const S={};
   for(const n in d.spr)S[n]=URL.createObjectURL(new Blob([ub64(d.spr[n])],{type:'image/webp'}));
-  let h=d.html.replace('{{plain}}',S.plain).replace('<head>','<head><script>window.__S='+JSON.stringify(S)+'<\/script>');
+  const A={},MT={svg:'image/svg+xml',webp:'image/webp',png:'image/png'};
+  for(const n in d.files||{})A[n]=URL.createObjectURL(new Blob([ub64(d.files[n])],{type:MT[n.split('.').pop()]||'application/octet-stream'}));
+  let h=d.html.replace('{{plain}}',S.plain).replace('<head>','<head><script>window.__S='+JSON.stringify(S)+';window.__A='+JSON.stringify(A)+'<\/script>');
   document.open();document.write(h);document.close();
 }
 async function derive(pw){
