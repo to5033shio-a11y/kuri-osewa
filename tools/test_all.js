@@ -1,0 +1,147 @@
+// 総合テスト（指示書の9項目）
+// 使い方: python3 -m http.server 8765 を別に起動して
+//   KURI_PW='パスワード' node tools/test_all.js
+// （パスワードはファイルに書かないこと）
+const {chromium,devices}=require('playwright');const fs=require('fs');
+const D=(process.env.OUT||require('os').tmpdir())+'/';const PW=process.env.KURI_PW;if(!PW){console.error('KURI_PW にパスワードを入れて実行してください');process.exit(2)}const K='kurimanju-care-v1';
+const URL_=process.env.URL||'http://localhost:8765/';
+const R=[];const ok=(cat,name,pass,detail='')=>{R.push({cat,name,pass,detail});console.log((pass?'○':'×')+' ['+cat+'] '+name+(detail?' … '+detail:''))};
+const errs=[];
+const JST=s=>new Date(s+'+09:00');
+async function boot(b,{time,seed,vp={width:390,height:844},dev,ctx}={}){
+  const c=ctx||await b.newContext({...(dev||{viewport:vp}),timezoneId:'Asia/Tokyo',serviceWorkers:'block'});
+  const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push('console:'+m.text())});
+  if(time)await p.clock.install({time});
+  await p.goto(URL_);
+  if(seed)await p.evaluate(([k,s])=>localStorage.setItem(k,JSON.stringify(s)),[K,seed]);
+  if(await p.$('#pw')&&await p.isVisible('#pw')){await p.fill('#pw',PW);await p.click('#go')}
+  await p.waitForSelector('#spr',{timeout:20000});await p.waitForTimeout(600);return {c,p}}
+const getS=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),K);
+const adv=async(p,ms)=>{await p.clock.runFor(ms)};
+const T0=JST('2026-12-13T13:00:00').getTime();
+const base=()=>({v:1,born:T0-3*864e5,last:T0,h:50,m:50,c:50,e:70,t:30,sl:20,sat:50,b:30,cans:3,sleep:false,dk:[],log:[{at:T0-6e5,s:'テスト開始'}]});
+
+(async()=>{const b=await chromium.launch();
+// ===== 1・2 お世話ボタンとステータス =====
+{const {c,p}=await boot(b,{time:T0,seed:base()});
+ const step=async(a,x,wait=2000)=>{const s0=await getS(p);await p.click(`button[data-a="${a}"]`);if(x)await p.click(`button[data-x="${x}"]`);await adv(p,wait);const s1=await getS(p);const lg=await p.$$eval('#log li',l=>l.map(e=>e.textContent)[0]||'');const bub=await p.textContent('#bub').catch(()=>'');return {s0,s1,lg,bub}};
+ const d=(r,k)=>Math.round(r.s1[k]-r.s0[k]);
+ let r=await step('snack','kaki');ok('お世話','おつまみ（かきのたね）',d(r,'h')>0,'おなか '+r.s0.h.toFixed(0)+'→'+r.s1.h.toFixed(0));
+ r=await step('oyatsu','dango');ok('お世話','おやつ（だんご）',d(r,'h')>0||d(r,'m')>0,'おなか'+(d(r,'h')>=0?'+':'')+d(r,'h')+' ごきげん'+(d(r,'m')>=0?'+':'')+d(r,'m'));
+ r=await step('drink','beer',3000);ok('お世話','おさけ（ビール）',d(r,'t')>0,'ほろよい '+r.s0.t.toFixed(0)+'→'+r.s1.t.toFixed(0));
+ r=await step('water');ok('お世話','おみず',d(r,'t')<0,'ほろよい '+r.s0.t.toFixed(0)+'→'+r.s1.t.toFixed(0));
+ r=await step('relax',null,7000);ok('お世話','のんびり',d(r,'m')>0,'ごきげん+'+d(r,'m'));
+ r=await step('play',null,4000);ok('お世話','あそぶ',d(r,'m')>0&&d(r,'e')<0,'ごきげん+'+d(r,'m')+' げんき'+d(r,'e'));
+ r=await step('walk',null,8000);ok('お世話','おさんぽ',d(r,'e')<0&&/おさんぽ/.test(JSON.stringify(r.s1.log)),'げんき'+d(r,'e')+' 「'+(r.s1.log.map(x=>x.s).find(x=>/おさんぽ/.test(x))||'')+'」');
+ r=await step('talk',null,3000);ok('お世話','はなしかける',r.bub.trim().length>0,'ふきだし「'+r.bub.trim()+'」');
+ r=await step('pet',null,2500);ok('お世話','なでる',d(r,'m')>0||Math.round(r.s0.m)>=99,'ごきげん '+r.s0.m.toFixed(0)+'→'+r.s1.m.toFixed(0)+(Math.round(r.s0.m)>=99?'（もう満タン）':''));
+ r=await step('clean',null,2500);ok('お世話','おかたづけ',r.s1.cans===0&&d(r,'c')>0,'空き缶 '+r.s0.cans+'→'+r.s1.cans);
+ r=await step('bath',null,3500);ok('お世話','おふろ',Math.round(r.s1.c)===100,'きれいさ '+r.s0.c.toFixed(0)+'→'+r.s1.c.toFixed(0));
+ r=await step('sleep',null,2000);const sl0=r.s1;const dis=await p.$eval('button[data-a="play"]',e=>e.disabled);ok('お世話','ねかせる',r.s1.sleep===true&&dis,'ねている間は他のボタンが押せない');
+ await adv(p,60*6e4);const sMid=await getS(p);
+ r=await step('sleep',null,2000);ok('お世話','おこす',r.s1.sleep===false,'');
+ ok('ステータス','ねている間に げんきが回復',sMid.e>sl0.e+10,'げんき '+sl0.e.toFixed(0)+'→'+sMid.e.toFixed(0)+'（1時間）');
+ // 時間で減る
+ const a0=await getS(p);await adv(p,2*3600e3);const a1=await getS(p);
+ ok('ステータス','時間がたつと おなかが減る',a1.h<a0.h,'2時間で おなか '+a0.h.toFixed(0)+'→'+a1.h.toFixed(0));
+ ok('ステータス','数値が0〜100の範囲',['h','m','c','e','t','sl','sat'].every(k=>a1[k]>=0&&a1[k]<=100));
+ // 二重タップ
+ const z0=(await getS(p)).cans;await p.click('button[data-a="drink"]');await p.click('button[data-x="chu"]');await p.click('button[data-a="drink"]').catch(()=>{});await p.click('button[data-x="chu"]').catch(()=>{});await adv(p,500);
+ ok('お世話','連打しても1回だけ',(await getS(p)).cans-z0===1,'缶 +'+((await getS(p)).cans-z0));
+ if(await p.isVisible('button[data-back]'))await p.click('button[data-back]');
+ // 組み合わせ
+ await adv(p,5*6e4);await p.click('button[data-a="drink"]');await p.click('button[data-x="beer"]');await adv(p,3500);await p.click('button[data-a="snack"]');await p.click('button[data-x="sau"]');await adv(p,4000);
+ const pr=await getS(p);ok('お世話','食べ物と飲み物の組み合わせ',!!(pr.pairs&&pr.pairs['beer+sau']),'ビール＋ソーセージ');
+ await p.screenshot({path:D+'p7_care.png'});await c.close()}
+
+// ===== 3 キャラクターが自然に動く（さわらずに20分） =====
+{const {c,p}=await boot(b,{time:JST('2026-12-13T18:10:00').getTime(),seed:{...base(),born:T0-10*864e5,b:80,t:0,last:JST('2026-12-13T18:10:00').getTime()}});
+ const sp=new Set(),moods=new Set(),bubs=new Set();let stroll=0;
+ const l0=(await getS(p)).log.length;
+ for(let i=0;i<240;i++){await adv(p,5000);const v=await p.evaluate(()=>({s:document.querySelector('#spr').getAttribute('href'),m:document.querySelector('#mood').textContent,b:document.querySelector('#bub').textContent,st:document.querySelector('#kuri').classList.contains('stroll')}));sp.add(v.s);moods.add(v.m);if(v.b)bubs.add(v.b.trim());if(v.st)stroll++}
+ const s=await getS(p);const auto=s.log.slice(l0-s.log.length||0);
+ const spNames=await p.evaluate(a=>{const r={};for(const[k,v] of Object.entries(window.__S||{}))r[v]=k;return a.map(x=>r[x]||'?')},[...sp]);
+ ok('自然な動き','さわらなくても表情が変わる',sp.size>=4,sp.size+'種類（'+spNames.join('・')+'）');
+ ok('自然な動き','自分で行動する（画面の説明が変わる）',moods.size>=5,moods.size+'種類：'+[...moods].slice(0,8).join('／'));
+ ok('自然な動き','ひとりごと',bubs.size>=2,[...bubs].slice(0,8).join(' '));
+ ok('自然な動き','日記に自分の行動が残る',auto.length>=1,auto.map(x=>x.s).slice(0,5).join('／'));
+ await c.close()}
+
+// ===== 4 時間帯で背景 =====
+for(const [hh,exp] of [['07:00','morning'],['12:00','day'],['17:30','evening'],['22:00','night']]){
+ const t=JST('2026-12-13T'+hh+':00').getTime();const {c,p}=await boot(b,{time:t,seed:{...base(),last:t}});
+ const bg=await p.getAttribute('#bg','href');const name=await p.evaluate(h=>Object.entries(window.__A||{}).find(([k,v])=>v===h)?.[0]||h,bg);
+ ok('背景','時間帯 '+hh,name.includes(exp+'-winter'),name);if(hh==='17:30'||hh==='22:00'||hh==='07:00')await p.screenshot({path:D+'p7_bg_'+exp+'.png',clip:{x:0,y:0,width:390,height:380}});await c.close()}
+for(const [md,exp] of [['04-10','spring'],['07-20','summer'],['10-15','autumn'],['01-15','winter']]){
+ const t=JST('2027-'+md+'T12:00:00').getTime();const {c,p}=await boot(b,{time:t,seed:{...base(),last:t-3600e3}});
+ const bg=await p.getAttribute('#bg','href');const name=await p.evaluate(h=>Object.entries(window.__A||{}).find(([k,v])=>v===h)?.[0]||h,bg);
+ ok('背景','季節 '+md,name.includes('day-'+exp),name);await c.close()}
+{// 夜の間に時間が進むと背景も変わる
+ const t=JST('2026-12-13T18:58:00').getTime();const {c,p}=await boot(b,{time:t,seed:{...base(),last:t}});
+ const a=await p.getAttribute('#bg','href');await adv(p,4*6e4);await adv(p,20000);const z=await p.getAttribute('#bg','href');
+ ok('背景','開いたまま 夕方→夜 に切りかわる',a!==z);await c.close()}
+
+// ===== 5・6 保存と復元 =====
+{const ctx=await b.newContext({viewport:{width:390,height:844},timezoneId:'Asia/Tokyo',serviceWorkers:'block'});
+ let {p}=await boot(b,{ctx,time:T0,seed:base()});
+ await p.click('button[data-a="bath"]');await adv(p,3000);await p.click('button[data-a="snack"]');await p.click('button[data-x="eda"]');await adv(p,4000);
+ const before=await getS(p);await p.close();
+ // 閉じてから6時間後に開く
+ const p2=await ctx.newPage();p2.on('pageerror',e=>errs.push(e.message));await p2.clock.install({time:T0+6*3600e3+60e3});await p2.goto(URL_);
+ const pwVisible=await p2.isVisible('#pw').catch(()=>false);await p2.waitForSelector('#spr',{timeout:20000});await p2.waitForTimeout(500);
+ const after=await getS(p2);
+ ok('保存','閉じてもデータが残る',after.born===before.born&&after.ate&&after.ate.eda>=1,'生まれた日・食べたもの・なかよしが同じ（なかよし '+before.b+'→'+after.b+'）');
+ ok('保存','2回目からはパスワード不要',!pwVisible);
+ ok('復元','閉じていた時間の分 変化する',after.h<before.h,'6時間後 おなか '+before.h.toFixed(0)+'→'+after.h.toFixed(0));
+ const today=Object.keys(after.dy||{}).sort().pop();const offl=(after.dy[today]||[]).filter(x=>x.at>before.last);
+ ok('復元','留守の間の日記',offl.length>=1,offl.map(x=>new Date(x.at).toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'})+' '+x.s).slice(0,4).join('／'));
+ const ui=await p2.evaluate(()=>[...document.querySelectorAll('.chip .l')].map(e=>e.textContent).join(' '));
+ ok('復元','画面の数値が保存データと一致',ui.includes(String(Math.round(after.h))),ui);
+ // ねたまま閉じる→朝に開く
+ await p2.click('button[data-a="sleep"]');await adv(p2,1500);const sl=await getS(p2);await p2.close();
+ const p3=await ctx.newPage();p3.on('pageerror',e=>errs.push(e.message));await p3.clock.install({time:JST('2026-12-14T08:30:00').getTime()});await p3.goto(URL_);await p3.waitForSelector('#spr');await p3.waitForTimeout(500);
+ const s3=await getS(p3);ok('復元','ねたまま閉じても朝には起きている',sl.sleep===true&&s3.sleep===false&&s3.e>sl.e,'げんき '+sl.e.toFixed(0)+'→'+s3.e.toFixed(0));
+ await ctx.close()}
+
+// ===== 7 はみ出し =====
+const DEV=[['iPhone SE(初代)',devices['iPhone SE']],['iPhone SE(第3世代)',{viewport:{width:375,height:667},isMobile:true,hasTouch:true,deviceScaleFactor:2}],['iPhone 13 mini',devices['iPhone 13 Mini']],['iPhone 15',devices['iPhone 15']],['iPhone 15 Pro Max',devices['iPhone 15 Pro Max']],['Pixel 7',devices['Pixel 7']],['Galaxy S24(360×780)',{viewport:{width:360,height:780},isMobile:true,hasTouch:true,deviceScaleFactor:3}],['Galaxy S9+',devices['Galaxy S9+']]];
+for(const [n,dv] of DEV){const {c,p}=await boot(b,{time:T0,seed:base(),dev:dv});
+ const m=await p.evaluate(()=>({sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,w:innerWidth,h:innerHeight}));
+ await p.click('#more');await p.waitForTimeout(300);const sh=await p.evaluate(()=>{const e=document.querySelector('#sheet .sh-in')||document.querySelector('#sheet');const r=e.getBoundingClientRect();return {r:r.right<=innerWidth+1&&r.left>=-1,sw:document.documentElement.scrollWidth}});await p.click('#shx').catch(()=>{});await p.waitForTimeout(200);
+ await p.click('#albb');await p.waitForTimeout(300);const al=await p.evaluate(()=>{const r=document.querySelector('#album').getBoundingClientRect();return r.right<=innerWidth+1&&document.documentElement.scrollWidth<=innerWidth});
+ ok('はみ出し',n+' '+m.w+'×'+m.h,m.sw<=m.w&&m.sh<=m.h&&sh.r&&sh.sw<=m.w&&al,'横 '+(m.sw<=m.w?'OK':'NG')+' / 縦 '+(m.sh<=m.h?'1画面':'はみ出し '+(m.sh-m.h)+'px')+' / くわしく・アルバムも画面内');
+ await c.close()}
+
+// ===== 8 画像 =====
+{const {c,p}=await boot(b,{time:T0,seed:base()});
+ const res=await p.evaluate(async()=>{const urls={...Object.fromEntries(Object.entries(window.__S||{}).map(([k,v])=>['sprite:'+k,v])),...Object.fromEntries(Object.entries(window.__A||{}).map(([k,v])=>['asset:'+k,v]))};const bad=[];let n=0;
+  await Promise.all(Object.entries(urls).map(([k,u])=>new Promise(r=>{const i=new Image();i.onload=()=>{n++;if(!i.naturalWidth)bad.push(k);r()};i.onerror=()=>{bad.push(k);r()};i.src=u})));
+  const shown=[...document.querySelectorAll('svg image')].map(e=>e.getAttribute('href')).filter(Boolean);
+  return {n,total:Object.keys(urls).length,bad,shown:shown.length,unknown:shown.filter(h=>!Object.values(urls).includes(h)&&!h.startsWith('data:')).length,sp:Object.keys(window.__S||{}).length}});
+ ok('画像','キャラクター画像 '+res.sp+'枚・素材すべて読みこめる',res.bad.length===0,res.n+'/'+res.total+'件OK'+(res.bad.length?' NG:'+res.bad.join(','):''));
+ ok('画像','画面に出ている画像に欠けがない',res.unknown===0,'表示中 '+res.shown+'枚');
+ // 食べ物・飲み物メニューの画像
+ for(const m of ['snack','oyatsu','drink']){await p.click(`button[data-a="${m}"]`);await p.waitForTimeout(300);const r=await p.$$eval('#snk img',a=>a.map(i=>i.complete&&i.naturalWidth>0));ok('画像','メニュー画像（'+{snack:'おつまみ',oyatsu:'おやつ',drink:'おさけ'}[m]+'）',r.length>0&&r.every(Boolean),r.filter(Boolean).length+'/'+r.length);await p.click('button[data-back]');await p.waitForTimeout(200)}
+ await c.close()}
+
+// ===== 9 アルバム =====
+{const t=JST('2026-12-13T20:00:00').getTime();const {c,p}=await boot(b,{time:t,seed:{...base(),last:t,born:t-864e5}});
+ const rateOf=async tb=>{await p.click(`#tabs button[data-t="${tb}"]`);await p.waitForTimeout(200);return (await p.textContent('#albody').catch(()=>'')).match(/あつめた (\d+) \/ (\d+)/)?.slice(1).map(Number)||null};
+ await p.click('#albb');await p.waitForTimeout(300);const r0={};for(const tb of ['ex','food','act','mem'])r0[tb]=await rateOf(tb);await p.click('#alx');
+ await p.click('button[data-a="snack"]');await p.click('button[data-x="yaki"]').catch(async()=>{await p.click('button[data-x="kaki"]')});await adv(p,4000);
+ await p.click('button[data-a="drink"]');await p.click('button[data-x="hb"]');await adv(p,4000);
+ await p.click('button[data-a="bath"]');await adv(p,3500);await p.click('button[data-a="play"]');await adv(p,4500);await p.click('button[data-a="walk"]');await adv(p,8000);
+ await p.click('#albb');await p.waitForTimeout(300);const r1={};for(const tb of ['ex','food','act','mem'])r1[tb]=await rateOf(tb);
+ const nm={ex:'表情',food:'たべもの',act:'こうどう',mem:'思い出'};
+ for(const tb of ['ex','food','act'])ok('アルバム',nm[tb]+'が登録される',r1[tb]&&r0[tb]&&r1[tb][0]>r0[tb][0],r0[tb]?.[0]+' → '+r1[tb]?.[0]+' / '+r1[tb]?.[1]);
+ ok('アルバム','思い出の一覧',!!r1.mem,r1.mem?.[0]+' / '+r1.mem?.[1]);
+ await p.click('#tabs button[data-t="diary"]');await p.waitForTimeout(200);const di=await p.textContent('#albody');
+ ok('アルバム','今日の日記に記録',/おふろ|ドラム缶/.test(di)&&/おさんぽ/.test(di),di.replace(/\s+/g,' ').slice(0,90)+'…');
+ await p.screenshot({path:D+'p7_album.png'});
+ await p.reload();await p.waitForSelector('#spr');await p.click('#albb');await p.waitForTimeout(300);const r2=await rateOf('act');ok('アルバム','開き直しても登録が残る',r2&&r2[0]===r1.act[0],r2?.[0]+' / '+r2?.[1]);
+ await c.close()}
+
+ok('全体','エラーが出ていない',errs.length===0,errs.slice(0,5).join(' | '));
+fs.writeFileSync(D+'p7_result.json',JSON.stringify(R,null,1));
+console.log('\n合計',R.length,'件 / 成功',R.filter(x=>x.pass).length,'/ 失敗',R.filter(x=>!x.pass).length);
+await b.close()})().catch(e=>{console.error('CRASH',e);process.exit(1)});
