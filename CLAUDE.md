@@ -1,0 +1,20 @@
+# kuri-osewa 作業メモ
+
+スマホ用の個人PWA。GitHub Pages（main のルート）で公開：https://to5033shio-a11y.github.io/kuri-osewa/
+返事はすべて日本語で。
+
+## 構成
+- `index.html` … パスワード画面。`payload.bin` を復号して中身を表示する（AES-GCM、PBKDF2-SHA256 31万回）
+- `payload.bin` … アプリ本体（HTML/CSS/JS）と絵（webp 25枚）を暗号化したもの
+- `src/` … 復号した本体と絵。**git に入れない**（.gitignore 済み）
+- `sw.js` … Service Worker。**更新のたびに CACHE の番号を上げる**
+- `tools/build.py` / `tools/unlock.py` … 暗号化 / 復号
+- データはスマホの localStorage（キー `kurimanju-care-v1`）。同期が必要になったら Firebase（Firestore＋メール/パスワード）
+
+## 改修の手順
+1. パスワードをユーザーに聞く（どこにも保存しない・commit しない）
+2. `python tools/unlock.py <パスワード>` で src/ に戻す
+3. `src/index.html` を直す（絵は JS で `__S[名前]` として参照）
+4. `python tools/build.py <パスワード>`（salt は使い回すので、スマホに記憶された鍵はそのまま使える）
+5. `sw.js` の CACHE 番号を上げる
+6. `python -m http.server` で確認 → commit → push → 公開URLで反映を確認

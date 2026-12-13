@@ -1,0 +1,17 @@
+{
+  "name": "くりまんじゅうのおせわ",
+  "short_name": "くりまんじゅう",
+  "description": "くりまんじゅうのお世話をする個人用アプリ",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffdccf",
+  "theme_color": "#ffdccf",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

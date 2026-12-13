@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>くりまんじゅうのおせわ</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#ffdccf">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+html,body{margin:0;height:100%;background:#ffdccf;font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;color:#6b3f2a}
+#lock{display:none;height:100%;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box}
+#lock.on{display:flex}
+#lock img{width:96px;height:96px;border-radius:24px;box-shadow:0 4px 12px #0001}
+h1{font-size:20px;margin:0}
+form{display:flex;flex-direction:column;gap:10px;width:min(280px,100%)}
+input{font:inherit;font-size:18px;padding:12px 14px;border:2px solid #e3a58c;border-radius:14px;background:#fff8f4;color:inherit;text-align:center;outline:none}
+input:focus{border-color:#b8653f}
+button{font:inherit;font-size:17px;font-weight:700;padding:12px;border:0;border-radius:14px;background:#b8653f;color:#fff}
+button:disabled{opacity:.6}
+#msg{min-height:1.4em;font-size:14px;margin:0}
+</style>
+</head>
+<body>
+<div id="lock">
+  <img src="icons/icon-192.png" alt="">
+  <h1>くりまんじゅうのおせわ</h1>
+  <form id="f" autocomplete="on">
+    <input id="pw" type="password" placeholder="パスワード" autocomplete="current-password" autocapitalize="off" spellcheck="false">
+    <button id="go">ひらく</button>
+  </form>
+  <p id="msg"></p>
+</div>
+<script>
+(async()=>{
+const KEY='kuri-osewa-key',ITER=310000,te=new TextEncoder();
+const $=id=>document.getElementById(id);
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let buf;
+async function load(){if(!buf){const r=await fetch('payload.bin');if(!r.ok)throw new Error('net');buf=new Uint8Array(await r.arrayBuffer())}return buf}
+async function open_(raw){
+  const b=await load();
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(20,32)},key,b.slice(32));
+  const d=JSON.parse(new TextDecoder().decode(pt));
+  const S={};
+  for(const n in d.spr)S[n]=URL.createObjectURL(new Blob([ub64(d.spr[n])],{type:'image/webp'}));
+  let h=d.html.replace('{{plain}}',S.plain).replace('<head>','<head><script>window.__S='+JSON.stringify(S)+'<\/script>');
+  document.open();document.write(h);document.close();
+}
+async function derive(pw){
+  const b=await load();
+  const base=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']);
+  return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b.slice(4,20),iterations:ITER},base,256);
+}
+const saved=localStorage.getItem(KEY);
+if(saved){try{await open_(ub64(saved));return}catch(e){if(e.message==='net'){$('msg').textContent='よみこめませんでした';}else localStorage.removeItem(KEY)}}
+$('lock').classList.add('on');
+$('f').addEventListener('submit',async ev=>{
+  ev.preventDefault();const pw=$('pw').value.trim();if(!pw)return;
+  $('go').disabled=true;$('msg').textContent='…';
+  try{const raw=await derive(pw);await open_(raw);localStorage.setItem(KEY,b64(raw))}
+  catch(e){$('msg').textContent=e.message==='net'?'よみこめませんでした':'ちがうみたい';$('go').disabled=false;$('pw').select()}
+});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
