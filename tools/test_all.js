@@ -46,8 +46,8 @@ const base=()=>({v:1,born:T0-3*864e5,last:T0,h:50,m:50,c:50,e:70,t:30,sl:20,sat:
  ok('ステータス','時間がたつと おなかが減る',a1.h<a0.h,'2時間で おなか '+a0.h.toFixed(0)+'→'+a1.h.toFixed(0));
  ok('ステータス','数値が0〜100の範囲',['h','m','c','e','t','sl','sat'].every(k=>a1[k]>=0&&a1[k]<=100));
  // 二重タップ
- const z0=(await getS(p)).cans;await p.click('button[data-a="drink"]');await p.click('button[data-x="chu"]');await p.click('button[data-a="drink"]').catch(()=>{});await p.click('button[data-x="chu"]').catch(()=>{});await adv(p,500);
- ok('お世話','連打しても1回だけ',(await getS(p)).cans-z0===1,'缶 +'+((await getS(p)).cans-z0));
+ const chuN=s=>(s.uts||[]).filter(k=>k==='chu').length;const z0=chuN(await getS(p));await p.click('button[data-a="drink"]');await p.click('button[data-x="chu"]');await p.click('button[data-a="drink"]').catch(()=>{});await p.click('button[data-x="chu"]').catch(()=>{});await adv(p,500);
+ ok('お世話','連打しても1回だけ',chuN(await getS(p))-z0===1,'缶 +'+(chuN(await getS(p))-z0));
  if(await p.isVisible('button[data-back]'))await p.click('button[data-back]');
  // 組み合わせ
  await adv(p,5*6e4);await p.click('button[data-a="drink"]');await p.click('button[data-x="beer"]');await adv(p,3500);await p.click('button[data-a="snack"]');await p.click('button[data-x="sau"]');await adv(p,4000);
@@ -94,7 +94,7 @@ for(const [md,exp] of [['04-10','spring'],['07-20','summer'],['10-15','autumn'],
  ok('保存','2回目からはパスワード不要',!pwVisible);
  ok('復元','閉じていた時間の分 変化する',after.h<before.h,'6時間後 おなか '+before.h.toFixed(0)+'→'+after.h.toFixed(0));
  const today=Object.keys(after.dy||{}).sort().pop();const offl=(after.dy[today]||[]).filter(x=>x.at>before.last);
- ok('復元','留守の間の日記',offl.length>=1,offl.map(x=>new Date(x.at).toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'})+' '+x.s).slice(0,4).join('／'));
+ ok('復元','閉じている間は勝手に行動しない',!offl.some(x=>/ていた$/.test(x.s)),'留守中の日記 '+offl.length+'件 '+offl.map(x=>new Date(x.at).toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'})+' '+x.s).slice(0,4).join('／'));
  const ui=await p2.evaluate(()=>[...document.querySelectorAll('.chip .l')].map(e=>e.textContent).join(' '));
  ok('復元','画面の数値が保存データと一致',ui.includes(String(Math.round(after.h))),ui);
  // ねたまま閉じる→朝に開く
