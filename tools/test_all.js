@@ -33,7 +33,9 @@ const base=()=>({v:1,born:T0-3*864e5,last:T0,h:50,m:50,c:50,e:70,t:30,sl:20,sat:
  r=await step('relax',null,7000);ok('お世話','のんびり',d(r,'m')>0,'ごきげん+'+d(r,'m'));
  r=await step('play',null,4000);ok('お世話','あそぶ',(d(r,'m')>0||Math.round(r.s0.m)>=99)&&d(r,'e')<0,'ごきげん '+r.s0.m.toFixed(0)+'→'+r.s1.m.toFixed(0)+' げんき'+d(r,'e'));
  r=await step('walk',null,8000);ok('お世話','おさんぽ',d(r,'e')<0&&/おさんぽ/.test(JSON.stringify(r.s1.log)),'げんき'+d(r,'e')+' 「'+(r.s1.log.map(x=>x.s).find(x=>/おさんぽ/.test(x))||'')+'」');
- r=await step('talk',null,3000);ok('お世話','はなしかける',r.bub.trim().length>0,'ふきだし「'+r.bub.trim()+'」');
+ r=await step('talk',null,1500);const tkOpen=await p.isVisible('#talk');await p.fill('#tki','つかれた');await p.press('#tki','Enter');await adv(p,1500);const tkRep=await p.evaluate(()=>[...document.querySelectorAll('#tkl .k')].pop()?.textContent||'');await p.click('#tkx');ok('お世話','はなしかける（会話）',tkOpen&&tkRep.length>3,'「つかれた」→「'+tkRep+'」');
+ await p.click('#perb0');await adv(p,300);const perOpen=await p.isVisible('#per');await p.click('#pMain');await adv(p,1500);const ps1=await getS(p);const pb=await p.textContent('#perb0');await p.click('#perb0');await adv(p,300);await p.click('#pMain');await adv(p,1500);const ps2=await getS(p);if(await p.isVisible('#per'))await p.click('#perx');
+ ok('せいり','せいり手帳で はじまった／おわった',perOpen&&!!ps1.pon&&/1日目/.test(pb)&&!ps2.pon&&Object.keys(ps2.pd).length>=1,'ボタン「'+pb.trim()+'」→ おわったあと 記録'+Object.keys(ps2.pd).length+'日');
  r=await step('pet',null,2500);ok('お世話','なでる',d(r,'m')>0||Math.round(r.s0.m)>=99,'ごきげん '+r.s0.m.toFixed(0)+'→'+r.s1.m.toFixed(0)+(Math.round(r.s0.m)>=99?'（もう満タン）':''));
  r=await step('clean',null,2500);ok('お世話','おかたづけ',r.s1.cans===0&&d(r,'c')>0,'空き缶 '+r.s0.cans+'→'+r.s1.cans);
  r=await step('bath',null,3500);ok('お世話','おふろ',Math.round(r.s1.c)===100,'きれいさ '+r.s0.c.toFixed(0)+'→'+r.s1.c.toFixed(0));
