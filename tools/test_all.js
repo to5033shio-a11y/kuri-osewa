@@ -91,10 +91,10 @@ for(const [md,exp] of [['04-10','spring'],['07-20','summer'],['10-15','autumn'],
  const pwVisible=await p2.isVisible('#pw').catch(()=>false);await p2.waitForSelector('#spr',{timeout:20000});await p2.waitForTimeout(500);
  const after=await getS(p2);
  ok('保存','閉じてもデータが残る',after.born===before.born&&after.ate&&after.ate.eda>=1,'生まれた日・食べたもの・なかよしが同じ（なかよし '+before.b+'→'+after.b+'）');
- ok('保存','2回目からはパスワード不要',!pwVisible);
+ ok('保存','2回目からはパスワード不要',!pwVisible);await p2.clock.runFor(1200);await p2.waitForTimeout(200);ok('復元','開いたら るすのあいだの記録が出る',await p2.isVisible('#away'),(await p2.textContent('#awsum')));if(await p2.isVisible('#away'))await p2.click('#awx');
  ok('復元','閉じていた時間の分 変化する',after.h<before.h,'6時間後 おなか '+before.h.toFixed(0)+'→'+after.h.toFixed(0));
- const today=Object.keys(after.dy||{}).sort().pop();const offl=(after.dy[today]||[]).filter(x=>x.at>before.last);
- ok('復元','閉じている間は勝手に行動しない',!offl.some(x=>/ていた$/.test(x.s)),'留守中の日記 '+offl.length+'件 '+offl.map(x=>new Date(x.at).toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'})+' '+x.s).slice(0,4).join('／'));
+ const awayVis=await p2.isVisible('#away');const today=Object.keys(after.dy||{}).sort().pop();const offl=(after.dy[today]||[]).filter(x=>x.at>before.last);
+ ok('復元','留守中も おなか・ほろ酔い20キープ',after.h>=19.5&&after.t>=19.5&&!offl.some(x=>/ていた$/.test(x.s)),'h '+after.h.toFixed(0)+' t '+after.t.toFixed(0)+'／'+offl.map(x=>new Date(x.at).toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'})+' '+x.s).slice(0,4).join('／'));
  const ui=await p2.evaluate(()=>[...document.querySelectorAll('.chip .l')].map(e=>e.textContent).join(' '));
  ok('復元','画面の数値が保存データと一致',ui.includes(String(Math.round(after.h))),ui);
  // ねたまま閉じる→朝に開く
