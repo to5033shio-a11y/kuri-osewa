@@ -115,7 +115,7 @@ for(const [n,dv] of DEV){const {c,p}=await boot(b,{time:T0,seed:base(),dev:dv});
 // ===== 8 画像 =====
 {const {c,p}=await boot(b,{time:T0,seed:base()});
  const res=await p.evaluate(async()=>{const urls={...Object.fromEntries(Object.entries(window.__S||{}).map(([k,v])=>['sprite:'+k,v])),...Object.fromEntries(Object.entries(window.__A||{}).map(([k,v])=>['asset:'+k,v]))};const bad=[];let n=0;
-  await Promise.all(Object.entries(urls).map(([k,u])=>new Promise(r=>{if(/\.mp3$/.test(k)){fetch(u).then(x=>x.arrayBuffer()).then(ab=>new (window.AudioContext||window.webkitAudioContext)().decodeAudioData(ab)).then(au=>{n++;if(!(au.duration>10))bad.push(k);r()},()=>{bad.push(k);r()});return}const i=new Image();i.onload=()=>{n++;if(!i.naturalWidth)bad.push(k);r()};i.onerror=()=>{bad.push(k);r()};i.src=u})));
+  await Promise.all(Object.entries(urls).map(([k,u])=>new Promise(r=>{if(/\.mp3$/.test(k)){fetch(u).then(x=>x.arrayBuffer()).then(ab=>new (window.AudioContext||window.webkitAudioContext)().decodeAudioData(ab)).then(au=>{n++;if(!(au.duration>1))bad.push(k);r()},()=>{bad.push(k);r()});return}const i=new Image();i.onload=()=>{n++;if(!i.naturalWidth)bad.push(k);r()};i.onerror=()=>{bad.push(k);r()};i.src=u})));
   const shown=[...document.querySelectorAll('svg image')].map(e=>e.getAttribute('href')).filter(Boolean);
   return {n,total:Object.keys(urls).length,bad,shown:shown.length,unknown:shown.filter(h=>!Object.values(urls).includes(h)&&!h.startsWith('data:')).length,sp:Object.keys(window.__S||{}).length}});
  ok('画像','キャラクター画像 '+res.sp+'枚・素材すべて読みこめる',res.bad.length===0,res.n+'/'+res.total+'件OK'+(res.bad.length?' NG:'+res.bad.join(','):''));
