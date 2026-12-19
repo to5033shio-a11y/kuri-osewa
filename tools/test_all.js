@@ -12,8 +12,8 @@ async function boot(b,{time,seed,vp={width:390,height:844},dev,ctx}={}){
   const c=ctx||await b.newContext({...(dev||{viewport:vp}),timezoneId:'Asia/Tokyo',serviceWorkers:'block'});
   const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push('console:'+m.text())});
   if(time)await p.clock.install({time});
+  if(seed)await p.addInitScript(([k,s])=>{if(!sessionStorage.getItem('__seeded')){localStorage.setItem(k,JSON.stringify(s));sessionStorage.setItem('__seeded','1')}},[K,seed]);
   await p.goto(URL_);
-  if(seed)await p.evaluate(([k,s])=>localStorage.setItem(k,JSON.stringify(s)),[K,seed]);
   if(await p.$('#pw')&&await p.isVisible('#pw')){await p.fill('#pw',PW);await p.click('#go')}
   await p.waitForSelector('#spr',{timeout:20000});await p.waitForTimeout(600);return {c,p}}
 const getS=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),K);
@@ -83,6 +83,32 @@ for(const [md,exp] of [['04-10','spring'],['07-20','summer'],['10-15','autumn'],
  const t=JST('2026-12-13T18:58:00').getTime();const {c,p}=await boot(b,{time:t,seed:{...base(),last:t}});
  const a=await p.getAttribute('#bg','href');await adv(p,4*6e4);await adv(p,20000);const z=await p.getAttribute('#bg','href');
  ok('背景','開いたまま 夕方→夜 に切りかわる',a!==z);await c.close()}
+
+// ===== おでかけ（おさんぽで見つかる場所） =====
+{const t=JST('2026-12-13T14:00:00').getTime();const {c,p}=await boot(b,{time:t,seed:{...base(),wk:2,e:90,h:60,last:t}});
+ await p.click('button[data-a="walk"]');await adv(p,7500);let s=await getS(p);
+ ok('おでかけ','おさんぽ3回で 川べりを見つける',s.wk===3&&s.spots.includes('river')&&await p.isVisible('#tip'),'おさんぽ '+s.wk+'回 / '+s.spots.join(',')+' / '+(await p.textContent('#tip')).slice(0,30));
+ await p.click('#spb');await p.waitForTimeout(200);const li=await p.$$eval('.spl li',l=>l.map(x=>x.textContent));
+ ok('おでかけ','ばしょシート（まだの場所は あと何回）',li.length===5&&/あと 5回/.test(li[2]),li.map(x=>x.slice(0,14)).join(' | '));
+ await p.click('button[data-go="river"]');await adv(p,2500);s=await getS(p);const bg=await p.getAttribute('#bg','href');const name=await p.evaluate(h=>Object.entries(window.__A||{}).find(([k,v])=>v===h)?.[0]||h,bg);
+ ok('おでかけ','川べりへ移動して 背景が変わる',s.spot==='river'&&name.includes('river-day-winter')&&/川べり/.test(await p.textContent('#spb')),name);
+ await adv(p,3000);await p.screenshot({path:D+'p7_spot_river.png',clip:{x:0,y:0,width:390,height:380}});
+ const st=await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('kurimanju-care-v1'));s.wk=30;s.last=Date.now();localStorage.setItem('kurimanju-care-v1',JSON.stringify(s))});
+ await p.reload();await p.waitForSelector('#spr');await p.waitForTimeout(600);await adv(p,3500);s=await getS(p);
+ ok('おでかけ','おさんぽを続けると 5か所ぜんぶ見つかる',s.spots.length===5&&s.spot==='river'&&!!s.dex.mem.allspots,s.spots.join(','));
+ await c.close()}
+
+// ===== ミニゲーム「最高のハーッ チャレンジ」 =====
+{const t=JST('2026-12-13T19:00:00').getTime();const {c,p}=await boot(b,{time:t,seed:{...base(),t:0,b:300,last:t}});
+ const play=async(want,dr)=>{await p.click('button[data-a="drink"]');await p.click('button[data-mg]');await p.click('button[data-mx="'+dr+'"]');
+  for(let r=0;r<3;r++){for(let i=0;i<600;i++){const hit=await p.evaluate(([r,want])=>{const m=__mg();if(m&&m.st==='play'&&!m.lock&&m.r===r&&(want?Math.abs(m.pos-m.c)<.02:Math.abs(m.pos-m.c)>.4)){document.querySelector('#mgt').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}));return 1}},[r,want]);if(hit)break;await adv(p,8)}await adv(p,1000)}
+  return (await p.textContent('#mgbd')).replace(/\s+/g,' ')};
+ let r=await play(true,'beer');ok('ミニゲーム','3回ぴったりで「最高の ハーッ」',/最高の ハーッ/.test(r),r.slice(0,40));
+ await p.click('#mgok');await adv(p,5200);const cut=await p.isVisible('#cut');await adv(p,9000);let s=await getS(p);
+ ok('ミニゲーム','最高なら カットインが出て ほんとうに のむ',cut&&s.t>0&&s.mg.top===1&&s.mg.best===9&&/ハーッ チャレンジ/.test(s.log.map(x=>x.s).join()),'ほろよい '+Math.round(s.t)+' / '+JSON.stringify(s.mg));
+ r=await play(false,'chu');ok('ミニゲーム','はずすと「むせた」',/むせた/.test(r),r.slice(0,30));await p.click('#mgx');await adv(p,2600);const bub=await p.textContent('#bub');await adv(p,5000);s=await getS(p);
+ ok('ミニゲーム','むせた反応と きろく（ベストは のこる）',/ゲホッ|むせた/.test(bub)&&s.mg.n===2&&s.mg.best===9,'ふきだし「'+bub+'」 '+JSON.stringify(s.mg));
+ await c.close()}
 
 // ===== 5・6 保存と復元 =====
 {const ctx=await b.newContext({viewport:{width:390,height:844},timezoneId:'Asia/Tokyo',serviceWorkers:'block'});
