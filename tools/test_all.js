@@ -39,7 +39,7 @@ const base=()=>({v:1,born:T0-3*864e5,last:T0,h:50,m:50,c:50,e:70,t:30,sl:20,sat:
  {const s0=await getS(p);await p.click('#rqb');await adv(p,300);const vis=await p.isVisible('#rq');const n=await p.$$eval('.rql li',l=>l.length);await p.click('#rqx');ok('おねがい','きょうの おねがい3つ・スタンプカード',vis&&n===3&&s0.rq&&s0.rq.l.length===3,s0.rq.l.map(x=>x.t+(x.c>=x.n?'✓':'')).join('／'))}
  r=await step('pet',null,2500);ok('お世話','なでる',d(r,'m')>0||Math.round(r.s0.m)>=99,'ごきげん '+r.s0.m.toFixed(0)+'→'+r.s1.m.toFixed(0)+(Math.round(r.s0.m)>=99?'（もう満タン）':''));
  r=await (async()=>{const s0=await getS(p);await p.click('button[data-a="clean"]');await p.click('button[data-sw]');await adv(p,2500);return {s0,s1:await getS(p)}})();ok('お世話','おかたづけ',r.s1.cans===0&&d(r,'c')>0,'空き缶 '+r.s0.cans+'→'+r.s1.cans);
- r=await step('bath',null,3500);ok('お世話','おふろ',Math.round(r.s1.c)===100,'きれいさ '+r.s0.c.toFixed(0)+'→'+r.s1.c.toFixed(0));
+ r=await (async()=>{const s0=await getS(p);await p.click('button[data-a="bath"]');await p.click('button[data-bt]');await adv(p,3500);return {s0,s1:await getS(p)}})();ok('お世話','おふろ',Math.round(r.s1.c)===100,'きれいさ '+r.s0.c.toFixed(0)+'→'+r.s1.c.toFixed(0));
  r=await step('sleep',null,2000);const sl0=r.s1;const dis=await p.$eval('button[data-a="play"]',e=>e.disabled);ok('お世話','ねかせる',r.s1.sleep===true&&dis,'ねている間は他のボタンが押せない');
  await adv(p,60*6e4);const sMid=await getS(p);
  r=await step('sleep',null,2000);ok('お世話','おこす',r.s1.sleep===false,'');
@@ -103,6 +103,17 @@ for(const [md,exp] of [['04-10','spring'],['07-20','summer'],['10-15','autumn'],
   ok('おでかけ','山小屋は へやの中の背景（雲・雪なし）',name.includes('koya-')&&v.cl==='0'&&v.fall===0,name+' 雲'+v.cl+' ふるもの'+v.fall);await p.screenshot({path:D+'p7_spot_koya.png',clip:{x:0,y:0,width:390,height:380}})}
  await c.close()}
 
+// ===== ミニゲーム「おせなか ながし」 =====
+{const t=JST('2026-12-13T16:00:00').getTime();const {c,p}=await boot(b,{time:t,seed:{...base(),c:30,last:t}});
+ await p.click('button[data-a="bath"]');await p.click('button[data-ws]');await p.waitForTimeout(200);
+ const r=await p.locator('#wsc').boundingBox();const L=(x,y)=>[r.x+x/280*r.width,r.y+y/250*r.height];const ws0=await p.evaluate(()=>__ws());
+ const pts=[];for(let y=80;y<=240;y+=12)for(let x=40;x<=250;x+=10)pts.push([((y/12)%2?x:290-x),y]);pts.splice(20,0,[ws0.itch.x,ws0.itch.y],[ws0.itch.x+4,ws0.itch.y+3]);
+ await p.mouse.move(...L(...pts[0]));await p.mouse.down();for(const q of pts){await p.mouse.move(...L(...q),{steps:1});await p.waitForTimeout(25)}await p.mouse.up();
+ const w=await p.evaluate(()=>__ws());ok('せなかながし','こすると あわが つく・かゆいところ',w.cov>=.95&&w.found===1,'あわ '+Math.round(w.cov*100)+'% / かゆいところ '+(w.found?'みつけた':'まだ')+' / つよすぎ '+w.rough);
+ await p.click('#wsgo');await p.waitForTimeout(1700);const tx=(await p.textContent('#wsbd')).replace(/\s+/g,' ');ok('せなかながし','ザバーで ながして 結果',/ごくらく|きもちいい|さっぱり/.test(tx),tx.slice(0,30));
+ await p.click('#wsok');await adv(p,4000);const s=await getS(p);ok('せなかながし','そのまま おふろに はいる・きろく',s.c>=99&&s.ws.n===1&&/せなかを ながしてから/.test(s.log.map(x=>x.s).join()),'きれい '+Math.round(s.c)+' '+JSON.stringify(s.ws));
+ await c.close()}
+
 // ===== ミニゲーム「おへや かたづけ」 =====
 {const t=JST('2026-12-13T15:00:00').getTime();const {c,p}=await boot(b,{time:t,seed:{...base(),c:40,cans:4,last:t}});
  await p.click('button[data-a="clean"]');await p.click('button[data-td]');await p.click('button[data-tl="0"]');await p.waitForTimeout(100);
@@ -132,7 +143,7 @@ for(const [md,exp] of [['04-10','spring'],['07-20','summer'],['10-15','autumn'],
 // ===== 5・6 保存と復元 =====
 {const ctx=await b.newContext({viewport:{width:390,height:844},timezoneId:'Asia/Tokyo',serviceWorkers:'block'});
  let {p}=await boot(b,{ctx,time:T0,seed:base()});
- await p.click('button[data-a="bath"]');await adv(p,3000);await p.click('button[data-a="snack"]');await p.click('button[data-x="eda"]');await adv(p,4000);
+ await p.click('button[data-a="bath"]');await p.click('button[data-bt]');await adv(p,3000);await p.click('button[data-a="snack"]');await p.click('button[data-x="eda"]');await adv(p,4000);
  const before=await getS(p);await p.close();
  // 閉じてから6時間後に開く
  const p2=await ctx.newPage();p2.on('pageerror',e=>errs.push(e.message));await p2.clock.install({time:T0+6*3600e3+60e3});await p2.goto(URL_);
@@ -178,7 +189,7 @@ for(const [n,dv] of DEV){const {c,p}=await boot(b,{time:T0,seed:base(),dev:dv});
  await p.click('#albb');await p.waitForTimeout(300);const r0={};for(const tb of ['ex','food','act','mem'])r0[tb]=await rateOf(tb);await p.click('#alx');
  await p.click('button[data-a="snack"]');await p.click('button[data-x="yaki"]').catch(async()=>{await p.click('button[data-x="kaki"]')});await adv(p,4000);
  await p.click('button[data-a="drink"]');await p.click('button[data-x="hb"]');await adv(p,4000);
- await p.click('button[data-a="bath"]');await adv(p,3500);await p.click('button[data-a="play"]');await adv(p,4500);await p.click('button[data-a="walk"]');await adv(p,8000);
+ await p.click('button[data-a="bath"]');await p.click('button[data-bt]');await adv(p,3500);await p.click('button[data-a="play"]');await adv(p,4500);await p.click('button[data-a="walk"]');await adv(p,8000);
  await p.click('#albb');await p.waitForTimeout(300);const r1={};for(const tb of ['ex','food','act','mem'])r1[tb]=await rateOf(tb);
  const nm={ex:'表情',food:'たべもの',act:'こうどう',mem:'思い出'};
  for(const tb of ['ex','food','act'])ok('アルバム',nm[tb]+'が登録される',r1[tb]&&r0[tb]&&r1[tb][0]>r0[tb][0],r0[tb]?.[0]+' → '+r1[tb]?.[0]+' / '+r1[tb]?.[1]);
