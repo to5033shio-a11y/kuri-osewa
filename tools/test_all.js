@@ -89,13 +89,13 @@ for(const [md,exp] of [['04-10','spring'],['07-20','summer'],['10-15','autumn'],
  await p.click('button[data-a="walk"]');await adv(p,7500);let s=await getS(p);
  ok('おでかけ','おさんぽ3回で 川べりを見つける',s.wk===3&&s.spots.includes('river')&&await p.isVisible('#tip'),'おさんぽ '+s.wk+'回 / '+s.spots.join(',')+' / '+(await p.textContent('#tip')).slice(0,30));
  await p.click('#spb');await p.waitForTimeout(200);const li=await p.$$eval('.spl li',l=>l.map(x=>x.textContent));
- ok('おでかけ','ばしょシート（まだの場所は あと何回）',li.length===6&&/あと 5回/.test(li[2]),li.map(x=>x.slice(0,14)).join(' | '));
+ ok('おでかけ','ばしょシート（まだの場所は あと何回）',li.length===7&&/あと 5回/.test(li[2]),li.map(x=>x.slice(0,14)).join(' | '));
  await p.click('button[data-go="river"]');await adv(p,2500);s=await getS(p);const bg=await p.getAttribute('#bg','href');const name=await p.evaluate(h=>Object.entries(window.__A||{}).find(([k,v])=>v===h)?.[0]||h,bg);
  ok('おでかけ','川べりへ移動して 背景が変わる',s.spot==='river'&&name.includes('river-day-winter')&&/川べり/.test(await p.textContent('#spb')),name);
  await adv(p,3000);await p.screenshot({path:D+'p7_spot_river.png',clip:{x:0,y:0,width:390,height:380}});
- const st=await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('kurimanju-care-v1'));s.wk=40;s.last=Date.now();localStorage.setItem('kurimanju-care-v1',JSON.stringify(s))});
+ const st=await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('kurimanju-care-v1'));s.wk=50;s.last=Date.now();localStorage.setItem('kurimanju-care-v1',JSON.stringify(s))});
  await p.reload();await p.waitForSelector('#spr');await p.waitForTimeout(600);await adv(p,3500);s=await getS(p);
- ok('おでかけ','おさんぽを続けると 6か所ぜんぶ見つかる（山小屋も）',s.spots.length===6&&s.spots.includes('koya')&&s.spot==='river'&&!!s.dex.mem.allspots,s.spots.join(','));
+ ok('おでかけ','おさんぽを続けると 7か所ぜんぶ見つかる（山小屋・海べも）',s.spots.length===7&&s.spots.includes('koya')&&s.spots.includes('umibe')&&s.spot==='river'&&!!s.dex.mem.allspots,s.spots.join(','));
  {// 山小屋（室内）では 雲や雪を出さない
   await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('kurimanju-care-v1'));s.spot='koya';s.last=Date.now();localStorage.setItem('kurimanju-care-v1',JSON.stringify(s))});
   await p.reload();await p.waitForSelector('#spr');await p.waitForTimeout(600);await adv(p,2000);const bg=await p.getAttribute('#bg','href');const name=await p.evaluate(h=>Object.entries(window.__A||{}).find(([k,v])=>v===h)?.[0]||h,bg);
@@ -107,11 +107,36 @@ for(const [md,exp] of [['04-10','spring'],['07-20','summer'],['10-15','autumn'],
 {const t=JST('2026-12-13T16:00:00').getTime();const {c,p}=await boot(b,{time:t,seed:{...base(),c:30,last:t}});
  await p.click('button[data-a="bath"]');await p.click('button[data-ws]');await p.waitForTimeout(200);
  const r=await p.locator('#wsc').boundingBox();const L=(x,y)=>[r.x+x/280*r.width,r.y+y/250*r.height];const ws0=await p.evaluate(()=>__ws());
- const pts=[];for(let y=80;y<=240;y+=12)for(let x=40;x<=250;x+=10)pts.push([((y/12)%2?x:290-x),y]);pts.splice(20,0,[ws0.itch.x,ws0.itch.y],[ws0.itch.x+4,ws0.itch.y+3]);
- await p.mouse.move(...L(...pts[0]));await p.mouse.down();for(const q of pts){await p.mouse.move(...L(...q),{steps:1});await p.waitForTimeout(25)}await p.mouse.up();
- const w=await p.evaluate(()=>__ws());ok('せなかながし','こすると あわが つく・かゆいところ',w.cov>=.95&&w.found===1,'あわ '+Math.round(w.cov*100)+'% / かゆいところ '+(w.found?'みつけた':'まだ')+' / つよすぎ '+w.rough);
- await p.click('#wsgo');await p.waitForTimeout(1700);const tx=(await p.textContent('#wsbd')).replace(/\s+/g,' ');ok('せなかながし','ザバーで ながして 結果',/ごくらく|きもちいい|さっぱり/.test(tx),tx.slice(0,30));
+ await p.evaluate(()=>{window.__wsCalm=1});const t0=Date.now();
+ await p.mouse.move(...L(40,80));await p.mouse.down();for(let y=80;y<=240;y+=24){if(y===152){await p.mouse.move(...L(ws0.itch.x,ws0.itch.y),{steps:6});await p.mouse.move(...L(ws0.itch.x+6,ws0.itch.y+4),{steps:3})}for(let k=0;k<2;k++){await p.mouse.move(...L(250,y),{steps:12});await p.waitForTimeout(60);await p.mouse.move(...L(40,y+6),{steps:12});await p.waitForTimeout(60)}}await p.mouse.up();
+ const w=await p.evaluate(()=>__ws());ok('せなかながし','行ったり来たり こすると あわ もこもこ・かゆいところ',w.cov>=.7&&w.found===1&&w.left<20&&w.left>0,'あわ '+Math.round(w.cov*100)+'% / かゆいところ '+(w.found?'みつけた':'まだ')+' / つよすぎ '+w.rough+' / のこり '+w.left.toFixed(1)+'びょう');
+await p.click('#wsgo');await p.waitForTimeout(1700);const tx=(await p.textContent('#wsbd')).replace(/\s+/g,' ');ok('せなかながし','ザバーで ながして 結果',/ごくらく|きもちいい|さっぱり/.test(tx),tx.slice(0,30));
  await p.click('#wsok');await adv(p,4000);const s=await getS(p);ok('せなかながし','そのまま おふろに はいる・きろく',s.c>=99&&s.ws.n===1&&/せなかを ながしてから/.test(s.log.map(x=>x.s).join()),'きれい '+Math.round(s.c)+' '+JSON.stringify(s.ws));
+ await c.close()}
+
+{// せなかながし：じゃま（ふりむく・もぞもぞ）と 時間切れ
+ const t=JST('2026-12-13T16:00:00').getTime();const {c,p}=await boot(b,{time:t,seed:{...base(),last:t}});
+ await p.click('button[data-a="bath"]');await p.click('button[data-ws]');let turn=0,mv=0;
+ for(let i=0;i<60&&!turn;i++){await p.waitForTimeout(200);const w=await p.evaluate(()=>__ws());turn=w.turn;if(!mv)mv=await p.evaluate(()=>!!document.querySelector('#bwm').style.transform)}
+ const img=await p.evaluate(()=>document.querySelector('#wsi').src===__S.side);ok('せなかながし','ときどき ふりむく・うごく（じゃま）',turn===1&&img&&mv,'ふりむき '+turn+' / よこむき絵 '+img+' / うごいた '+mv);
+ const r=await p.locator('#wsc').boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.mouse.move(r.x+r.width/2+30,r.y+r.height/2,{steps:4});await p.mouse.up();const w3=await p.evaluate(()=>__ws());
+ ok('せなかながし','ふりむいている間に こすると くすぐったい',w3.rough>=1,'いやがった '+w3.rough);
+ await p.waitForTimeout(1600);await p.evaluate(()=>{window.__wsCalm=1});await p.mouse.move(r.x+r.width*.3,r.y+r.height*.5);await p.mouse.down();for(let k=0;k<3;k++){await p.mouse.move(r.x+r.width*.7,r.y+r.height*.5,{steps:10});await p.waitForTimeout(50);await p.mouse.move(r.x+r.width*.3,r.y+r.height*.55,{steps:10});await p.waitForTimeout(50)}await p.mouse.up();
+ const wa=await p.evaluate(()=>__ws());await p.waitForTimeout(5200);const wb=await p.evaluate(()=>__ws());ok('せなかながし','こすらないと あわが きえる（100%は むずかしい）',wa.cov>.1&&wb.cov<wa.cov/2,'あわ '+Math.round(wa.cov*100)+'% → 5秒後 '+Math.round(wb.cov*100)+'%');
+ const w4=await p.evaluate(()=>__ws());await p.waitForTimeout(Math.max(0,w4.left*1000)+2200);const tx=(await p.textContent('#wsbd')).replace(/\s+/g,' ');ok('せなかながし','20びょうで 時間切れ → ながして 結果',/じかんぎれ/.test(tx)&&await p.isVisible('#wsok'),tx.slice(0,40));
+ await c.close()}
+
+// ===== ミニゲーム「はみがき」 =====
+{const t=JST('2026-12-13T21:00:00').getTime();const {c,p}=await boot(b,{time:t,seed:{...base(),last:t}});
+ await p.click('button[data-a="bath"]');const hbb=await p.isVisible('button[data-hb]');await p.click('button[data-hb]');await p.waitForTimeout(200);
+ let h=await p.evaluate(()=>__hb());const box=await p.locator('#hbw').boundingBox();const P=(x,y)=>[box.x+x/160*box.width,box.y+y/160*box.height];
+ ok('はみがき','おふろメニューから はじまる（よごれ10こ・20びょう）',hbb&&h.d.length===10&&h.left>19,'よごれ '+h.d.length+' / のこり '+h.left.toFixed(1));
+ await p.mouse.move(...P(48,69));await p.mouse.down();let shut=0;
+ for(let k=0;k<400;k++){h=await p.evaluate(()=>__hb());if(!h||h.st!=='brush')break;if(h.shut)shut=1;const d=h.d.find(x=>x.hp>0);if(!d)break;for(let j=0;j<3;j++){await p.mouse.move(...P(d.x-7,d.y),{steps:4});await p.mouse.move(...P(d.x+7,d.y),{steps:4});await p.waitForTimeout(10)}}
+ await p.mouse.up();await p.waitForTimeout(500);const tx=(await p.textContent('#hbbd')).replace(/\s+/g,' ');
+ ok('はみがき','ゴシゴシで よごれが きえる（くちを とじる じゃまも）',/ピカピカ|きれい/.test(tx)&&shut===1,tx.slice(0,36)+' / とじた '+shut);
+ await p.screenshot({path:D+'p7_brush.png'});await p.click('#hbok');await adv(p,4000);const s=await getS(p);
+ ok('はみがき','おわると にっき・図鑑・思い出',s.br.n===1&&/はみがきを してあげた/.test(s.log.map(x=>x.s).join())&&!!s.dex.mem.brush1&&!!s.dex.act.brush,JSON.stringify(s.br));
  await c.close()}
 
 // ===== ミニゲーム「おへや かたづけ」 =====

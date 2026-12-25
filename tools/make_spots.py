@@ -2,14 +2,14 @@
 # spot_scene(spot, A, C, P, tm, se, skyb): 空・太陽/月は make_bg.py が描いたあとに、景色をかさねる
 import random, math
 
-SPOTS = ['river', 'flower', 'forest', 'camp', 'koya']
+SPOTS = ['river', 'flower', 'forest', 'camp', 'koya', 'umibe']
 
 def hx(c): return tuple(int(c[i:i+2], 16) for i in (1, 3, 5))
 def mix(a, b, t):
     A, B = hx(a), hx(b); return '#%02x%02x%02x' % tuple(round(A[i] + (B[i] - A[i]) * t) for i in range(3))
 
 def spot_scene(spot, A, C, P, tm, se, skyb):
-    rnd = random.Random({'river': 11, 'flower': 23, 'forest': 37, 'camp': 51, 'koya': 67}[spot])
+    rnd = random.Random({'river': 11, 'flower': 23, 'forest': 37, 'camp': 51, 'koya': 67, 'umibe': 79}[spot])
     sn = se == 'winter'
     SNOW = C('g3', '#fbfdff')
 
@@ -259,5 +259,43 @@ def spot_scene(spot, A, C, P, tm, se, skyb):
         rug = W({'spring': '#e58f8f', 'summer': '#7fb7c9', 'autumn': '#d98a4a', 'winter': '#c95f5f'}[se])
         A('<ellipse cx="192" cy="268" rx="150" ry="26" fill="%s" stroke="%s" stroke-width="2"/><ellipse cx="192" cy="268" rx="128" ry="19" fill="none" stroke="%s" stroke-width="3" stroke-dasharray="7 5" opacity=".8"/>' % (rug, W('#7d3f2a'), W('#fff3dc')))
         if tm == 'night': A('<radialGradient id="kg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a" stop-opacity=".22"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><rect width="400" height="300" fill="url(#kg)"/>')
+
+    elif spot == 'umibe':
+        # 海べ（水平線・波・すなはま・松）
+        sea = {'spring': '#7fc4e4', 'summer': '#4fb3e0', 'autumn': '#6fa9cc', 'winter': '#86a9c2'}[se]
+        sea2 = {'spring': '#5aa8d2', 'summer': '#2f94cc', 'autumn': '#538fb6', 'winter': '#6a8ea8'}[se]
+        sand = {'spring': '#f1dfb4', 'summer': '#f4dca6', 'autumn': '#e9d3a2', 'winter': '#e8e4d8'}[se]
+        sand2 = {'spring': '#e4cd98', 'summer': '#e8c98a', 'autumn': '#dcc08a', 'winter': '#d6d2c6'}[se]
+        # とおくの島
+        A('<path d="M250 172Q268 150 292 158Q310 150 330 172Z" fill="%s"/>' % mix(C('far'), skyb, .45))
+        A('<path d="M20 172Q34 162 52 166Q62 160 76 172Z" fill="%s"/>' % mix(C('far'), skyb, .55))
+        A('<rect y="171" width="400" height="60" fill="%s"/>' % C('', sea))
+        A('<rect y="171" width="400" height="2" fill="#fff" opacity=".35"/>')
+        A('<path d="M0 200Q100 194 200 200T400 198V231H0Z" fill="%s" opacity=".6"/>' % C('', sea2))
+        if tm == 'night': A('<g fill="#fff2b8" opacity=".55">' + ''.join('<rect x="%.1f" y="%.1f" width="%.1f" height="1.6" rx=".8"/>' % (252 - w / 2 + rnd.uniform(-3, 3), y, w) for y, w in [(176, 22), (182, 18), (189, 14), (197, 12), (206, 9), (216, 7)]) + '</g>')
+        elif tm == 'evening': A('<g fill="#ffb070" opacity=".65">' + ''.join('<rect x="%.1f" y="%.1f" width="%.1f" height="1.8" rx=".9"/>' % (300 - w / 2, y, w) for y, w in [(176, 40), (183, 30), (191, 24), (200, 18), (210, 12)]) + '</g>')
+        else: A('<g stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".7">' + ''.join('<path d="M%.1f %.1fq5-2.5 10 0"/>' % (rnd.uniform(0, 390), rnd.uniform(178, 226)) for i in range(14)) + '</g>')
+        # ふね
+        A('<g transform="translate(118 168)"><path d="M0 0h22l-4 5h-14z" fill="%s"/><path d="M10 0v-14l8 12z" fill="%s"/></g>' % (C('', '#8a5a33'), C('', '#fffaf0')))
+        # すなはまと 波うちぎわ
+        A('<path d="M0 232Q90 224 190 230T400 226V300H0Z" fill="%s"/>' % C('', sand))
+        A('<path d="M0 232Q90 224 190 230T400 226" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85"/><path d="M0 238Q100 231 200 236T400 233" fill="none" stroke="%s" stroke-width="2" opacity=".5"/>' % C('', sea))
+        A('<path d="M0 270Q120 262 230 270T400 266V300H0Z" fill="%s"/>' % C('', sand2))
+        if sn: A('<g fill="%s">%s</g>' % (SNOW, ''.join('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f"/>' % (rnd.uniform(0, 400), rnd.uniform(256, 296), rnd.uniform(12, 30), rnd.uniform(2, 4)) for i in range(10))))
+        # 松（はまべの 松）
+        def mpine(x, by, h, lean):
+            o = '<path d="M%.1f %.1fQ%.1f %.1f %.1f %.1f" stroke="%s" stroke-width="%.1f" fill="none" stroke-linecap="round"/>' % (x, by, x + lean * .4, by - h * .5, x + lean, by - h, C('bark'), h * .07)
+            for dx, dy, r in [(0, 0, 1), (-.9, .25, .7), (.9, .3, .75), (.2, -.35, .6)]:
+                cx, cy, rr = x + lean + dx * h * .28, by - h + dy * h * .28, r * h * .2
+                o += '<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="%s" stroke="%s" stroke-width="2.4"/>' % (cx, cy, rr * 1.6, rr * .7, C('', '#4f8a4a') if not sn else C('', '#5d8a6a'), C('bo'))
+                if sn: o += '<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="%s"/>' % (cx, cy - rr * .35, rr * 1.2, rr * .3, SNOW)
+            return o
+        A(mpine(30, 236, 96, 18)); A(mpine(372, 232, 104, -22))
+        # 貝がら・石
+        for x, y in [(70, 262), (120, 284), (300, 276), (340, 258), (250, 292)]:
+            A('<path d="M%d %dq5-9 10 0z" fill="%s" stroke="%s" stroke-width="1.2"/><path d="M%d %dl2-6M%d %dl0-7M%d %dl-2-6" stroke="%s" stroke-width=".9"/>' % (x - 5, y, C('', rnd.choice(['#f7c6c2', '#fff3e0', '#f2d6a6'])), C('', '#a8746a'), x - 2, y, x, y, x + 2, y, C('', '#a8746a')))
+        for x, y, sc in [(160, 296, .7), (216, 262, .5)]: A(stone(x, y, sc))
+        if se == 'summer' and tm != 'night':
+            A('<g transform="translate(330 240)"><path d="M0 0L8 -46" stroke="%s" stroke-width="2.4"/><path d="M8 -46Q-14 -50 -26 -30Q8 -40 38 -34Q30 -50 8 -46Z" fill="%s" stroke="%s" stroke-width="1.5"/><path d="M8 -46Q4 -42 -6 -34M8 -46Q14 -42 20 -36" stroke="#fff" stroke-width="3"/></g>' % (C('', '#7d5229'), C('', '#e85a5a'), C('', '#8a2f2f')))
     if tm == 'morning' and spot not in ('forest', 'koya'):
         A('<linearGradient id="mist2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><rect y="176" width="400" height="50" fill="url(#mist2)"/>')
