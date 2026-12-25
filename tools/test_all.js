@@ -38,7 +38,7 @@ const base=()=>({v:1,born:T0-3*864e5,last:T0,h:50,m:50,c:50,e:70,t:30,sl:20,sat:
  ok('せいり','せいり手帳で はじまった／おわった',perOpen&&!!ps1.pon&&/1日目/.test(pb)&&!ps2.pon&&Object.keys(ps2.pd).length>=1,'ボタン「'+pb.trim()+'」→ おわったあと 記録'+Object.keys(ps2.pd).length+'日');
  {const s0=await getS(p);await p.click('#rqb');await adv(p,300);const vis=await p.isVisible('#rq');const n=await p.$$eval('.rql li',l=>l.length);await p.click('#rqx');ok('おねがい','きょうの おねがい3つ・スタンプカード',vis&&n===3&&s0.rq&&s0.rq.l.length===3,s0.rq.l.map(x=>x.t+(x.c>=x.n?'✓':'')).join('／'))}
  r=await step('pet',null,2500);ok('お世話','なでる',d(r,'m')>0||Math.round(r.s0.m)>=99,'ごきげん '+r.s0.m.toFixed(0)+'→'+r.s1.m.toFixed(0)+(Math.round(r.s0.m)>=99?'（もう満タン）':''));
- r=await step('clean',null,2500);ok('お世話','おかたづけ',r.s1.cans===0&&d(r,'c')>0,'空き缶 '+r.s0.cans+'→'+r.s1.cans);
+ r=await (async()=>{const s0=await getS(p);await p.click('button[data-a="clean"]');await p.click('button[data-sw]');await adv(p,2500);return {s0,s1:await getS(p)}})();ok('お世話','おかたづけ',r.s1.cans===0&&d(r,'c')>0,'空き缶 '+r.s0.cans+'→'+r.s1.cans);
  r=await step('bath',null,3500);ok('お世話','おふろ',Math.round(r.s1.c)===100,'きれいさ '+r.s0.c.toFixed(0)+'→'+r.s1.c.toFixed(0));
  r=await step('sleep',null,2000);const sl0=r.s1;const dis=await p.$eval('button[data-a="play"]',e=>e.disabled);ok('お世話','ねかせる',r.s1.sleep===true&&dis,'ねている間は他のボタンが押せない');
  await adv(p,60*6e4);const sMid=await getS(p);
@@ -89,13 +89,32 @@ for(const [md,exp] of [['04-10','spring'],['07-20','summer'],['10-15','autumn'],
  await p.click('button[data-a="walk"]');await adv(p,7500);let s=await getS(p);
  ok('おでかけ','おさんぽ3回で 川べりを見つける',s.wk===3&&s.spots.includes('river')&&await p.isVisible('#tip'),'おさんぽ '+s.wk+'回 / '+s.spots.join(',')+' / '+(await p.textContent('#tip')).slice(0,30));
  await p.click('#spb');await p.waitForTimeout(200);const li=await p.$$eval('.spl li',l=>l.map(x=>x.textContent));
- ok('おでかけ','ばしょシート（まだの場所は あと何回）',li.length===5&&/あと 5回/.test(li[2]),li.map(x=>x.slice(0,14)).join(' | '));
+ ok('おでかけ','ばしょシート（まだの場所は あと何回）',li.length===6&&/あと 5回/.test(li[2]),li.map(x=>x.slice(0,14)).join(' | '));
  await p.click('button[data-go="river"]');await adv(p,2500);s=await getS(p);const bg=await p.getAttribute('#bg','href');const name=await p.evaluate(h=>Object.entries(window.__A||{}).find(([k,v])=>v===h)?.[0]||h,bg);
  ok('おでかけ','川べりへ移動して 背景が変わる',s.spot==='river'&&name.includes('river-day-winter')&&/川べり/.test(await p.textContent('#spb')),name);
  await adv(p,3000);await p.screenshot({path:D+'p7_spot_river.png',clip:{x:0,y:0,width:390,height:380}});
- const st=await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('kurimanju-care-v1'));s.wk=30;s.last=Date.now();localStorage.setItem('kurimanju-care-v1',JSON.stringify(s))});
+ const st=await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('kurimanju-care-v1'));s.wk=40;s.last=Date.now();localStorage.setItem('kurimanju-care-v1',JSON.stringify(s))});
  await p.reload();await p.waitForSelector('#spr');await p.waitForTimeout(600);await adv(p,3500);s=await getS(p);
- ok('おでかけ','おさんぽを続けると 5か所ぜんぶ見つかる',s.spots.length===5&&s.spot==='river'&&!!s.dex.mem.allspots,s.spots.join(','));
+ ok('おでかけ','おさんぽを続けると 6か所ぜんぶ見つかる（山小屋も）',s.spots.length===6&&s.spots.includes('koya')&&s.spot==='river'&&!!s.dex.mem.allspots,s.spots.join(','));
+ {// 山小屋（室内）では 雲や雪を出さない
+  await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('kurimanju-care-v1'));s.spot='koya';s.last=Date.now();localStorage.setItem('kurimanju-care-v1',JSON.stringify(s))});
+  await p.reload();await p.waitForSelector('#spr');await p.waitForTimeout(600);await adv(p,2000);const bg=await p.getAttribute('#bg','href');const name=await p.evaluate(h=>Object.entries(window.__A||{}).find(([k,v])=>v===h)?.[0]||h,bg);
+  const v=await p.evaluate(()=>({cl:document.querySelector('#clouds').getAttribute('opacity'),fall:document.querySelector('#fall').children.length}));
+  ok('おでかけ','山小屋は へやの中の背景（雲・雪なし）',name.includes('koya-')&&v.cl==='0'&&v.fall===0,name+' 雲'+v.cl+' ふるもの'+v.fall);await p.screenshot({path:D+'p7_spot_koya.png',clip:{x:0,y:0,width:390,height:380}})}
+ await c.close()}
+
+// ===== ミニゲーム「おへや かたづけ」 =====
+{const t=JST('2026-12-13T15:00:00').getTime();const {c,p}=await boot(b,{time:t,seed:{...base(),c:40,cans:4,last:t}});
+ await p.click('button[data-a="clean"]');await p.click('button[data-td]');await p.click('button[data-tl="0"]');await p.waitForTimeout(100);
+ const n0=await p.$$eval('#tdb .tdi',l=>l.length);
+ const tap=i=>p.evaluate(i=>document.querySelector('#tdb .tdi[data-n="'+i+'"]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true})),i);
+ let m=await p.evaluate(()=>__td());const wrong=m.rest.find(j=>m.items[j]!==m.items[m.rest[0]]);await tap(m.rest[0]);await tap(wrong);await adv(p,400);m=await p.evaluate(()=>__td());
+ ok('かたづけゲーム','ちがうものは 消えない',n0===12&&m.left===12,'アイテム '+n0+'こ / のこり '+m.left);
+ for(let g=0;g<6;g++){m=await p.evaluate(()=>__td());if(!m||m.st!=='play')break;const a=m.rest[0],bb=m.rest.find(j=>j!==a&&m.items[j]===m.items[a]);await tap(a);await tap(bb);await adv(p,500)}
+ await adv(p,600);const r=(await p.textContent('#tdbd')).replace(/\s+/g,' ');
+ ok('かたづけゲーム','同じもの2つで消えて ぜんぶで クリア',/ピカピカ/.test(r),r.slice(0,40));
+ await p.click('#tdok');await adv(p,4000);const s=await getS(p);
+ ok('かたづけゲーム','クリアで きれい100・器も かたづく・きろく',s.c>=99&&s.cans===0&&s.td.n===1&&s.td.best[0]>0&&/へやを かたづけた/.test(s.log.map(x=>x.s).join()),'きれい '+Math.round(s.c)+' 器 '+s.cans+' '+JSON.stringify(s.td));
  await c.close()}
 
 // ===== ミニゲーム「最高のハーッ チャレンジ」 =====

@@ -2,14 +2,14 @@
 # spot_scene(spot, A, C, P, tm, se, skyb): 空・太陽/月は make_bg.py が描いたあとに、景色をかさねる
 import random, math
 
-SPOTS = ['river', 'flower', 'forest', 'camp']
+SPOTS = ['river', 'flower', 'forest', 'camp', 'koya']
 
 def hx(c): return tuple(int(c[i:i+2], 16) for i in (1, 3, 5))
 def mix(a, b, t):
     A, B = hx(a), hx(b); return '#%02x%02x%02x' % tuple(round(A[i] + (B[i] - A[i]) * t) for i in range(3))
 
 def spot_scene(spot, A, C, P, tm, se, skyb):
-    rnd = random.Random({'river': 11, 'flower': 23, 'forest': 37, 'camp': 51}[spot])
+    rnd = random.Random({'river': 11, 'flower': 23, 'forest': 37, 'camp': 51, 'koya': 67}[spot])
     sn = se == 'winter'
     SNOW = C('g3', '#fbfdff')
 
@@ -199,5 +199,65 @@ def spot_scene(spot, A, C, P, tm, se, skyb):
             for i in range(16):
                 x, y = rnd.uniform(8, 392), rnd.uniform(226, 296)
                 A('<ellipse cx="%.1f" cy="%.1f" rx="3.4" ry="1.7" transform="rotate(%d %.1f %.1f)" fill="%s"/>' % (x, y, rnd.randint(0, 180), x, y, C('', rnd.choice(['#e8833a', '#d9552b', '#e6b33c']))))
-    if tm == 'morning' and spot != 'forest':
+
+    elif spot == 'koya':
+        # 山小屋の中（かべ・ゆか・まど・たな・ストーブ）
+        W = lambda c: C('', c)
+        A('<rect width="400" height="224" fill="%s"/>' % W('#d6a46c'))
+        for i, y in enumerate(range(14, 224, 21)):
+            A('<rect y="%d" width="400" height="21" fill="%s"/>' % (y, W(['#d6a46c', '#cf9c63', '#dbab74'][i % 3])))
+            A('<path d="M0 %dH400" stroke="%s" stroke-width="1.6"/>' % (y, W('#a8743f')))
+            for k in range(3):
+                kx = rnd.uniform(10, 390)
+                A('<ellipse cx="%.1f" cy="%.1f" rx="3" ry="1.6" fill="none" stroke="%s" stroke-width="1"/>' % (kx, y + rnd.uniform(6, 15), W('#b07a45')))
+            for k in range(2):
+                A('<path d="M%.1f %dv21" stroke="%s" stroke-width="1.2" opacity=".6"/>' % (rnd.uniform(0, 400), y, W('#a8743f')))
+        # 天井のはり
+        A('<rect width="400" height="16" fill="%s"/><path d="M0 16H400" stroke="%s" stroke-width="2"/>' % (W('#8a5a33'), W('#5f3d20')))
+        # まど（外の景色）
+        sky = {'morning': ('#a8d6ff', '#ffe8d2'), 'day': ('#7fc0ff', '#dcf1ff'), 'evening': ('#6f68a9', '#ffb27a'), 'night': ('#10163d', '#34417c')}[tm]
+        A('<defs><linearGradient id="ws" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient><clipPath id="wc"><rect x="40" y="44" width="104" height="84"/></clipPath></defs>' % sky)
+        A('<g clip-path="url(#wc)"><rect x="40" y="44" width="104" height="84" fill="url(#ws)"/>')
+        if tm == 'night':
+            A('<g fill="#fff">' + ''.join('<circle cx="%.1f" cy="%.1f" r="%.1f" opacity="%.2f"/>' % (rnd.uniform(42, 142), rnd.uniform(46, 100), rnd.choice([.7, 1, 1.2]), rnd.uniform(.5, 1)) for i in range(12)) + '</g><circle cx="116" cy="64" r="9" fill="#fff2b8"/>')
+        elif tm == 'evening': A('<circle cx="120" cy="104" r="13" fill="#ff8f45"/>')
+        elif tm == 'morning': A('<circle cx="118" cy="92" r="8" fill="#fff3c4"/>')
+        else: A('<circle cx="118" cy="62" r="8" fill="#ffd84f"/>')
+        A('<path d="M40 112Q80 96 120 104T150 100V130H40Z" fill="%s"/>' % C('far'))
+        A('<path d="M40 120Q90 110 150 118V130H40Z" fill="%s"/>' % C('g1'))
+        A(pine(66, 118, 40)); A(pine(84, 116, 30))
+        A('</g>')
+        A('<rect x="40" y="44" width="104" height="84" fill="#fff" opacity="%s"/>' % ('.06' if tm == 'night' else '.12'))
+        A('<g fill="none" stroke="%s" stroke-linecap="round"><rect x="40" y="44" width="104" height="84" stroke-width="7"/><path d="M92 44V128M40 86H144" stroke-width="4"/></g>' % W('#7d4f2a'))
+        A('<rect x="32" y="128" width="120" height="8" rx="2" fill="%s" stroke="%s" stroke-width="1.5"/>' % (W('#9a6a3e'), W('#5f3d20')))
+        cur = W({'spring': '#f3a9b8', 'summer': '#8cc7d8', 'autumn': '#e7a35a', 'winter': '#d9675f'}[se])
+        A('<path d="M28 30H58Q50 70 58 132H28Z" fill="%s" stroke="%s" stroke-width="1.5"/><path d="M156 30H126Q134 70 126 132H156Z" fill="%s" stroke="%s" stroke-width="1.5"/>' % (cur, W('#8a4a3a'), cur, W('#8a4a3a')))
+        A('<path d="M22 30H162" stroke="%s" stroke-width="4" stroke-linecap="round"/>' % W('#5f3d20'))
+        # かべの時計
+        A('<circle cx="190" cy="44" r="14" fill="%s" stroke="%s" stroke-width="3"/><path d="M190 44V35M190 44H197" stroke="%s" stroke-width="2.2" stroke-linecap="round"/>' % (W('#fff8ec'), W('#7d4f2a'), W('#4a2814')))
+        # たな
+        sx = 222
+        A('<rect x="%d" y="94" width="92" height="7" rx="2" fill="%s" stroke="%s" stroke-width="1.6"/><path d="M%d 101l6 10M%d 101l-6 10" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % (sx, W('#9a6a3e'), W('#5f3d20'), sx + 10, sx + 82, W('#7d4f2a')))
+        for x, h, c in [(6, 22, '#c45a4a'), (14, 26, '#5a7fa8'), (22, 20, '#e2b84c'), (29, 24, '#6f9a5a')]:
+            A('<rect x="%d" y="%d" width="7" height="%d" rx="1" fill="%s" stroke="%s" stroke-width="1.2"/>' % (sx + x, 94 - h, h, W(c), W('#4a2814')))
+        A('<path d="M%d 94v-14q0-4 4-4h8q4 0 4 4v14z" fill="%s" stroke="%s" stroke-width="1.2"/><rect x="%d" y="74" width="18" height="4" rx="1.5" fill="%s"/>' % (sx + 44, W('#eef5f8'), W('#4a2814'), sx + 43, W('#c98a4a')))
+        A('<path d="M%d 94l2-12h12l2 12z" fill="%s" stroke="%s" stroke-width="1.2"/>' % (sx + 68, W('#c46a3c'), W('#4a2814')))
+        A('<g fill="%s" stroke="%s" stroke-width="1.4"><circle cx="%d" cy="78" r="6"/><circle cx="%d" cy="80" r="5"/><circle cx="%d" cy="80" r="5"/></g>' % (W('#7fb86a'), W('#46703a'), sx + 76, sx + 70, sx + 82))
+        # まきストーブ
+        A('<rect x="339" y="16" width="12" height="118" fill="%s" stroke="%s" stroke-width="1.6"/>' % (W('#4b4b52'), W('#2a2a30')))
+        A('<rect x="318" y="134" width="54" height="72" rx="6" fill="%s" stroke="%s" stroke-width="2"/><rect x="326" y="150" width="38" height="30" rx="4" fill="%s" stroke="%s" stroke-width="1.6"/>' % (W('#55555c'), W('#2a2a30'), W('#2f2f36'), W('#1d1d22')))
+        if se == 'winter' or tm in ('evening', 'night'):
+            A('<g transform="translate(-28 0)"><circle cx="373" cy="166" r="30" fill="#ffb347" opacity=".25"/><path d="M362 178Q360 166 368 158Q366 166 372 168Q374 160 370 152Q384 162 380 178Z" fill="#ff8a3c"/><path d="M367 178Q366 171 370 168Q372 173 374 174Q376 170 375 166Q380 172 376 178Z" fill="#ffd25a"/></g>')
+        A('<path d="M322 206v10M368 206v10" stroke="%s" stroke-width="4" stroke-linecap="round"/>' % W('#2a2a30'))
+        A('<g fill="%s" stroke="%s" stroke-width="1.4"><rect x="378" y="196" width="20" height="7" rx="3"/><rect x="380" y="189" width="18" height="7" rx="3"/><rect x="377" y="182" width="20" height="7" rx="3"/></g>' % (W('#a8743f'), W('#5f3d20')))
+        # はばき・ゆか
+        A('<rect y="218" width="400" height="8" fill="%s"/>' % W('#7d4f2a'))
+        A('<rect y="226" width="400" height="74" fill="%s"/>' % W('#b98250'))
+        A('<g stroke="%s" stroke-width="1.6">' % W('#94612f') + ''.join('<path d="M%.1f 226L%.1f 300"/>' % (200 + (x - 200) * .55, x) for x in range(-280, 700, 44)) + '</g>')
+        A('<path d="M0 250H400M0 278H400" stroke="%s" stroke-width="1.2" opacity=".6"/>' % W('#94612f'))
+        # ラグ
+        rug = W({'spring': '#e58f8f', 'summer': '#7fb7c9', 'autumn': '#d98a4a', 'winter': '#c95f5f'}[se])
+        A('<ellipse cx="192" cy="268" rx="150" ry="26" fill="%s" stroke="%s" stroke-width="2"/><ellipse cx="192" cy="268" rx="128" ry="19" fill="none" stroke="%s" stroke-width="3" stroke-dasharray="7 5" opacity=".8"/>' % (rug, W('#7d3f2a'), W('#fff3dc')))
+        if tm == 'night': A('<radialGradient id="kg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a" stop-opacity=".22"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><rect width="400" height="300" fill="url(#kg)"/>')
+    if tm == 'morning' and spot not in ('forest', 'koya'):
         A('<linearGradient id="mist2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><rect y="176" width="400" height="50" fill="url(#mist2)"/>')
