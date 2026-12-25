@@ -118,7 +118,7 @@ await p.click('#wsgo');await p.waitForTimeout(1700);const tx=(await p.textConten
  const t=JST('2026-12-13T16:00:00').getTime();const {c,p}=await boot(b,{time:t,seed:{...base(),last:t}});
  await p.click('button[data-a="bath"]');await p.click('button[data-ws]');let turn=0,mv=0;
  for(let i=0;i<60&&!turn;i++){await p.waitForTimeout(200);const w=await p.evaluate(()=>__ws());turn=w.turn;if(!mv)mv=await p.evaluate(()=>!!document.querySelector('#bwm').style.transform)}
- const img=await p.evaluate(()=>document.querySelector('#wsi').src===__S.side);ok('せなかながし','ときどき ふりむく・うごく（じゃま）',turn===1&&img&&mv,'ふりむき '+turn+' / よこむき絵 '+img+' / うごいた '+mv);
+ const img=await p.evaluate(()=>document.querySelector('#wsi').getAttribute('src')===__S.side);ok('せなかながし','ときどき ふりむく・うごく（じゃま）',turn===1&&img&&mv,'ふりむき '+turn+' / よこむき絵 '+img+' / うごいた '+mv);
  const r=await p.locator('#wsc').boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.mouse.move(r.x+r.width/2+30,r.y+r.height/2,{steps:4});await p.mouse.up();const w3=await p.evaluate(()=>__ws());
  ok('せなかながし','ふりむいている間に こすると くすぐったい',w3.rough>=1,'いやがった '+w3.rough);
  await p.waitForTimeout(1600);await p.evaluate(()=>{window.__wsCalm=1});await p.mouse.move(r.x+r.width*.3,r.y+r.height*.5);await p.mouse.down();for(let k=0;k<3;k++){await p.mouse.move(r.x+r.width*.7,r.y+r.height*.5,{steps:10});await p.waitForTimeout(50);await p.mouse.move(r.x+r.width*.3,r.y+r.height*.55,{steps:10});await p.waitForTimeout(50)}await p.mouse.up();
