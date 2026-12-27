@@ -2,14 +2,14 @@
 # spot_scene(spot, A, C, P, tm, se, skyb): 空・太陽/月は make_bg.py が描いたあとに、景色をかさねる
 import random, math
 
-SPOTS = ['river', 'flower', 'forest', 'camp', 'koya', 'umibe']
+SPOTS = ['river', 'flower', 'forest', 'camp', 'koya', 'umibe', 'onsen']
 
 def hx(c): return tuple(int(c[i:i+2], 16) for i in (1, 3, 5))
 def mix(a, b, t):
     A, B = hx(a), hx(b); return '#%02x%02x%02x' % tuple(round(A[i] + (B[i] - A[i]) * t) for i in range(3))
 
 def spot_scene(spot, A, C, P, tm, se, skyb):
-    rnd = random.Random({'river': 11, 'flower': 23, 'forest': 37, 'camp': 51, 'koya': 67, 'umibe': 79}[spot])
+    rnd = random.Random({'river': 11, 'flower': 23, 'forest': 37, 'camp': 51, 'koya': 67, 'umibe': 79, 'onsen': 97}[spot])
     sn = se == 'winter'
     SNOW = C('g3', '#fbfdff')
 
@@ -297,5 +297,52 @@ def spot_scene(spot, A, C, P, tm, se, skyb):
         for x, y, sc in [(160, 296, .7), (216, 262, .5)]: A(stone(x, y, sc))
         if se == 'summer' and tm != 'night':
             A('<g transform="translate(330 240)"><path d="M0 0L8 -46" stroke="%s" stroke-width="2.4"/><path d="M8 -46Q-14 -50 -26 -30Q8 -40 38 -34Q30 -50 8 -46Z" fill="%s" stroke="%s" stroke-width="1.5"/><path d="M8 -46Q4 -42 -6 -34M8 -46Q14 -42 20 -36" stroke="#fff" stroke-width="3"/></g>' % (C('', '#7d5229'), C('', '#e85a5a'), C('', '#8a2f2f')))
+
+    elif spot == 'onsen':
+        # 山の 露天ぶろ（竹がき・岩ぶろ・湯けむり・石どうろう）
+        far_hills(158, .3)
+        # 竹がき
+        fc = C('', {'spring': '#c9b27a', 'summer': '#bfa86e', 'autumn': '#b89a62', 'winter': '#c4b48c'}[se])
+        A('<rect x="0" y="150" width="400" height="56" fill="%s"/>' % fc)
+        A('<g stroke="%s" stroke-width="1.4" opacity=".55">%s</g>' % (C('', '#8a6a3a'), ''.join('<path d="M%d 150v56"/>' % x for x in range(6, 400, 9))))
+        A('<g stroke="%s" stroke-width="5" stroke-linecap="round"><path d="M0 162H400M0 194H400"/></g><g stroke="%s" stroke-width="2"><path d="M0 162H400M0 194H400"/></g>' % (C('', '#6b4a28'), C('', '#a07a48')))
+        A('<path d="M0 150H400" stroke="%s" stroke-width="3"/>' % C('bk'))
+        if sn: A('<rect x="0" y="146" width="400" height="5" rx="2" fill="%s"/>' % SNOW)
+        # かきの 向こうの 木（春は さくら・秋は もみじ）
+        big = se in ('spring', 'autumn')
+        A(trunk(336, 120, 160, 12)); A(crown(336, 104, 36, C('big') if big else None, C('bigo') if big else None, C('bighi') if big else None))
+        A(crown(52, 128, 22, C('big') if big else None, C('bigo') if big else None, C('bighi') if big else None))
+        # 地面（石だたみ）
+        A('<path d="M0 204H400V300H0Z" fill="%s"/>' % C('', {'spring': '#cfc6b4', 'summer': '#c9c0ac', 'autumn': '#cbbfa6', 'winter': '#dcd8d0'}[se]))
+        stn = ''.join('<path d="M%.1f %.1fl%.1f -2l%.1f 3l-2 %.1fl-%.1f 2z"/>' % (x, y, rnd.uniform(18, 26), rnd.uniform(4, 8), rnd.uniform(9, 13), rnd.uniform(18, 26)) for x, y in [(rnd.uniform(-10, 390), rnd.uniform(244, 290)) for i in range(26)])
+        A('<g fill="%s" stroke="%s" stroke-width="1.4" opacity=".7">%s</g>' % (C('', '#b8ad98'), C('', '#8e8470'), stn))
+        # 岩ぶろ
+        yu = C('', {'spring': '#a8ddd4', 'summer': '#9fd6cf', 'autumn': '#a2d2c8', 'winter': '#b2dcd6'}[se])
+        A('<ellipse cx="150" cy="222" rx="132" ry="22" fill="%s"/>' % yu)
+        A('<ellipse cx="150" cy="226" rx="118" ry="14" fill="#fff" opacity=".22"/>')
+        if tm == 'night': A('<ellipse cx="200" cy="224" rx="34" ry="5" fill="#fff2b8" opacity=".35"/>')
+        elif tm == 'evening': A('<ellipse cx="220" cy="224" rx="40" ry="5" fill="#ffc08a" opacity=".35"/>')
+        rocks = []
+        for i in range(22):
+            a = i / 22 * 6.283
+            x, y = 150 + math.cos(a) * 134, 222 + math.sin(a) * 24
+            rocks.append((x, y + (4 if math.sin(a) > 0 else 0), rnd.uniform(.9, 1.5) * (1.2 if math.sin(a) > 0 else .85)))
+        for x, y, sc in sorted(rocks, key=lambda r: r[1]): A(stone(x, y, sc))
+        # 湯けむり
+        A('<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="%s">%s</g>' % ('.35' if tm == 'night' else '.6', ''.join('<path d="M%d %dq-8-10 0-20q8-10 0-20"/>' % (x, y) for x, y in [(70, 214), (120, 206), (170, 212), (222, 208)])))
+        # おけ
+        A('<g transform="translate(296 250)"><path d="M-12 -12h24l-3 14h-18z" fill="%s" stroke="%s" stroke-width="2" stroke-linejoin="round"/><path d="M-11 -7h22M-10 -2h20" stroke="%s" stroke-width="1.6"/></g>' % (C('', '#e0b878'), C('bk'), C('', '#9a6a34')))
+        # 石どうろう
+        lc = C('rock')
+        A('<g transform="translate(372 214)" stroke="%s" stroke-width="2" stroke-linejoin="round"><rect x="-4" y="0" width="8" height="34" fill="%s"/><rect x="-12" y="30" width="24" height="7" rx="2" fill="%s"/><rect x="-10" y="-14" width="20" height="14" fill="%s"/><path d="M-18 -14L0 -30L18 -14Z" fill="%s"/><circle cx="0" cy="-34" r="3.5" fill="%s"/></g>' % (C('ro'), lc, lc, lc, lc, lc))
+        A('<rect x="365" y="204" width="14" height="8" fill="%s"/>' % ('#ffd77a' if tm in ('evening', 'night') else C('', '#5a5048')))
+        if tm in ('evening', 'night'): A('<circle cx="372" cy="208" r="26" fill="#ffd77a" opacity=".22"/>')
+        if sn:
+            A('<g fill="%s">%s</g>' % (SNOW, ''.join('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f"/>' % (rnd.uniform(0, 400), rnd.uniform(250, 296), rnd.uniform(10, 26), rnd.uniform(2, 3.5)) for i in range(9))))
+            A('<path d="M354 184L372 168L390 184Z" fill="%s"/>' % SNOW)
+        if se == 'autumn':
+            for i in range(10): A('<path d="M%.1f %.1fl3 -4l3 4l-3 4z" fill="%s"/>' % (rnd.uniform(10, 390), rnd.uniform(246, 296), C('', rnd.choice(['#e0602c', '#f0a030', '#c8402a']))))
+        if se == 'spring':
+            for i in range(12): A('<ellipse cx="%.1f" cy="%.1f" rx="2.4" ry="1.6" fill="%s"/>' % (rnd.uniform(10, 390), rnd.uniform(214, 296), C('', '#f7c3d2')))
     if tm == 'morning' and spot not in ('forest', 'koya'):
         A('<linearGradient id="mist2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><rect y="176" width="400" height="50" fill="url(#mist2)"/>')
