@@ -9,7 +9,7 @@ const R=[];const ok=(cat,name,pass,detail='')=>{R.push({cat,name,pass,detail});c
 const errs=[];
 const JST=s=>new Date(s+'+09:00');
 async function boot(b,{time,seed,vp={width:390,height:844},dev,ctx}={}){
-  const c=ctx||await b.newContext({...(dev||{viewport:vp}),timezoneId:'Asia/Tokyo',serviceWorkers:'block'});
+  const c=ctx||await b.newContext({...(dev||{viewport:vp}),timezoneId:'Asia/Tokyo',serviceWorkers:'block',acceptDownloads:true});
   const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push('console:'+m.text())});
   if(time)await p.clock.install({time});
   if(seed)await p.addInitScript(([k,s])=>{if(!sessionStorage.getItem('__seeded')){localStorage.setItem(k,JSON.stringify(s));sessionStorage.setItem('__seeded','1')}},[K,seed]);
@@ -131,6 +131,15 @@ await p.click('#wsgo');await p.waitForTimeout(1700);const tx=(await p.textConten
  for(const [ago,can] of [[61,1],[10,0]]){const t=JST('2026-12-13T14:00:00').getTime();const {c,p}=await boot(b,{time:t,seed:{...base(),e:90,walkAt:t-ago*6e4,last:t}});
   await p.click('button[data-a="walk"]');const wl=(await p.textContent('button[data-wl]')).replace(/\s+/g,' ');await p.click('button[data-wl]');await adv(p,7500);const s=await getS(p);const n=s.log.filter(x=>/^おさんぽ：/.test(x.s)).length;
   ok('おさんぽ',ago+'分前に おさんぽ → '+(can?'また いける':'まだ いけない（あと50分）'),can?n===1:(n===0&&/あと 50分/.test(wl)),wl+' / おさんぽ '+n+'回');await c.close()}}
+
+// ===== ひかえの お知らせ =====
+for(const [nm,o,exp] of [['はじめて2日目',{bkA0:-2*864e5},1],['はじめて半日',{bkA0:-.5*864e5},0],['ひかえ3日前',{bkA0:-30*864e5,bkAt:-3*864e5},0],['ひかえ8日前',{bkA0:-30*864e5,bkAt:-8*864e5},1]]){
+ const t=JST('2026-12-13T14:00:00').getTime(),sd={...base(),last:t};for(const k in o)sd[k]=t+o[k];const {c,p}=await boot(b,{time:t,seed:sd});await adv(p,6000);const v=await p.isVisible('#bkr');
+ if(!exp||!v){ok('ひかえ',nm+' → お知らせ'+(exp?'が出る':'は出ない'),v===!!exp,'お知らせ '+(v?'あり':'なし'));await c.close();continue}
+ if(nm==='ひかえ8日前'){await p.click('#bkrl');const s=await getS(p);ok('ひかえ',nm+' → お知らせ・あとでで あした',!await p.isVisible('#bkr')&&s.bkSn-t>=864e5*.99,'つぎ '+Math.round((s.bkSn-t)/36e5)+'時間後');await c.close();continue}
+ const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#bkrd')]);const d=JSON.parse(require('fs').readFileSync(await dl.path(),'utf8'));await p.waitForTimeout(300);const s=await getS(p);
+ ok('ひかえ',nm+' → お知らせ・この スマホに 保存',d.v===1&&Array.isArray(d.log)&&!!s.bkAt&&/保存したよ/.test(await p.textContent('#bkrbd')),dl.suggestedFilename());await p.click('#bkrok');
+ await p.reload();await p.waitForSelector('#spr');await adv(p,6000);ok('ひかえ','保存したあとは 7日間 出ない',!await p.isVisible('#bkr'),'');await c.close()}
 
 // ===== みちくさ さんぽ（おさんぽゲーム） =====
 {const t=JST('2026-12-13T14:00:00').getTime();const {c,p}=await boot(b,{time:t,seed:{...base(),e:90,wk:5,spots:['home','river','flower'],last:t}});
